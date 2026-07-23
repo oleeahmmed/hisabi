@@ -1,0 +1,17 @@
+{% extends 'web/base.html' %}
+{% block title %}SMS ক্রয়{% endblock %}
+{% block content %}
+<div class="hk-classic">
+{% include 'web/includes/hk_breadcrumb.html' with title='SMS ক্রয়' %}
+<div class="hk-form-box wide">
+  <div class="hk-form-body" style="text-align:center;padding:28px">
+    <p class="hk-form-hint">SMS এখন <strong>ক্রেডিট ব্যালেন্স</strong> থেকে কেনা হয়।</p>
+    <p style="margin:12px 0">Add Credit → ব্যালেন্স → SMS কিনুন</p>
+    <a href="/subscriptions/?tab=sms" class="hk-btn hk-btn-blue">ক্রেডিট ও SMS পেজে যান</a>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>location.replace('/subscriptions/?tab=sms');</script>
+{% endblock %}

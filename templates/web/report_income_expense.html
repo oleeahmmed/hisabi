@@ -1,0 +1,126 @@
+{% extends 'web/base.html' %}
+{% block title %}অন্যান্য খাতের আয়-ব্যয়ের রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="arrow-left-right" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">আয়-ব্যয় রিপোর্ট</h1>
+        <p class="hk-inv-hero-sub">অন্যান্য খাতের জমা, খরচ ও প্রফিট দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="ieSummary">সর্বমোট জমা: — · খরচ: — · প্রফিট/লস: —</div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">আয়-ব্যয় তালিকা</span>
+        <p class="hk-form-subtitle">তারিখ ও খাত দিয়ে ফিল্টার করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">খাত</span>
+            <div class="hk-filter-group-fields">
+              <select id="filterSector" class="hk-filter-select">
+                <option value="all">সকল খাত</option>
+              </select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>ফিল্টার করুন</span>
+            </button>
+            <button type="button" class="hk-btn hk-btn-print hk-btn-sm" onclick="window.print()">
+              <i data-lucide="printer"></i><span>প্রিন্ট</span>
+            </button>
+            <button type="button" id="btnExcel" class="hk-btn hk-btn-export hk-btn-sm" title="প্রিন্ট">
+              <i data-lucide="download"></i><span>এক্সপোর্ট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="repTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date();
+const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+document.getElementById('dateFrom').value = HKPage.localDateStr(monthStart);
+document.getElementById('dateTo').value = HKPage.localDateStr(today);
+
+HK.get('income-expense-sectors/?page_size=500').then((d) => {
+  const sel = document.getElementById('filterSector');
+  (d.results || d).forEach((s) => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = s.name;
+    sel.appendChild(o);
+  });
+}).catch(() => {});
+
+function reportParams() {
+  return {
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+    sector: document.getElementById('filterSector').value,
+  };
+}
+
+const cols = [
+  { key: 'name', label: 'খাতের নাম' },
+  { key: 'total_deposit', label: 'মোট জমা', render: (r) => Number(r.total_deposit || 0).toFixed(2) },
+  { key: 'total_expense', label: 'মোট খরচ', render: (r) => Number(r.total_expense || 0).toFixed(2) },
+  { key: 'total_profit', label: 'প্রফিট/লস', render: (r) => Number(r.total_profit || 0).toFixed(2) },
+];
+
+const tbl = HKPage.mountLocalDataTable('repTable', {
+  columns: cols,
+  pageSize: 25,
+  perm: 'reports',
+  filtersEl: '#hkListFilters',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  queryParams: reportParams(),
+  empty: 'কোন খাত তৈরি করা হয়নি।',
+  fetchRows: async (params) => {
+    const q = new URLSearchParams(params).toString();
+    return HK.get(`reports/income-expense/?${q}`);
+  },
+  onSummary: (d) => {
+    document.getElementById('ieSummary').textContent =
+      `সর্বমোট জমা: ${Number(d.total_deposit || 0).toFixed(2)} · খরচ: ${Number(d.total_expense || 0).toFixed(2)} · প্রফিট/লস: ${Number(d.total_profit || 0).toFixed(2)}`;
+  },
+});
+
+document.getElementById('btnSearch').addEventListener('click', () => {
+  Object.assign(tbl.state.queryParams, reportParams());
+  tbl.reload().catch((e) => HKPage.toast(e.message, false));
+});
+
+document.getElementById('btnExcel')?.addEventListener('click', () => window.print());
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

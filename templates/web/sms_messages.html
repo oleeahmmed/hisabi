@@ -1,0 +1,32 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল SMS বার্তা{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  {% include 'web/includes/hk_breadcrumb.html' with title='সকল SMS বার্তা' %}
+  <div class="hk-form-box wide">
+    <div class="hk-form-body" style="padding:0"><div id="smsTable"></div></div>
+  </div>
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/sms/request/" class="hk-btn hk-btn-blue">নতুন অনুরোধ</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+HKPage.mountDataTable('smsTable', {
+  apiPath: 'sms-requests/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+    { key: 'message', label: 'বার্তা' },
+    { key: 'char_count', label: 'অক্ষর' },
+    { key: 'sms_parts', label: 'SMS' },
+    { key: 'status', label: 'স্ট্যাটাস' },
+  ],
+  pageSize: 25,
+  actions: false,
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  empty: 'কোনো বার্তা নেই।',
+});
+</script>
+{% endblock %}

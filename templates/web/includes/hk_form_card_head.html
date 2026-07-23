@@ -1,0 +1,8 @@
+{# Form card header: title left, records toggle right (filled by HKPage.mountFormRecordsPanel) #}
+<div class="hk-form-head">
+  <div class="hk-form-title"{% if title_id %} id="{{ title_id }}"{% endif %}>
+    <span class="hk-form-title-text">{{ title }}</span>
+    <p class="hk-form-subtitle">সকল * চিহ্নিত ফিল্ড আবশ্যক</p>
+  </div>
+  <div class="hk-actions hk-form-head-actions"></div>
+</div>

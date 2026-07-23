@@ -1,0 +1,71 @@
+{% extends 'web/base.html' %}
+{% block title %}বাকি SMS{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="message-square" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">বাকি SMS</h1>
+        <p class="hk-inv-hero-sub">বাকি ক্রেতাদের SMS পাঠান — মাসে ৫০ জন ফ্রি; ৬০ অক্ষরের বেশি হলে ২ SMS</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">বাকি ক্রেতা তালিকা</span>
+        <p class="hk-form-subtitle">নির্বাচন করে SMS পাঠান</p>
+      </div>
+      <div class="hk-form-head-actions hk-inv-head-btns">
+        <span class="hk-btn hk-btn-green hk-btn-sm" id="smsBalance">SMS ব্যালেন্স: ৬৭</span>
+        <a href="/subscriptions/" class="hk-btn hk-btn-blue hk-btn-sm">SMS ক্রয়</a>
+        <button type="button" id="btnSendSms" class="hk-btn hk-btn-green hk-btn-sm">
+          <i data-lucide="send" class="h-4 w-4"></i> SMS সেন্ড
+        </button>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="smsTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const cols = [
+  { key: '_check', label: 'সকল', render: (r) => `<input type="checkbox" class="sms-chk" data-id="${r.id}" data-phone="${r.phone}">` },
+  { key: 'name', label: 'ক্রেতার নাম' },
+  { key: 'phone', label: 'মোবাইল নাম্বার' },
+  { key: 'current_due', label: 'মোট পাওনা টাকা', render: (r) => Number(r.current_due).toFixed(2) },
+];
+
+HKPage.mountDataTable('smsTable', {
+  apiPath: 'customers/',
+  columns: cols,
+  pageSize: 100,
+  perm: 'sale_due_sms',
+  actions: false,
+  searchAlwaysVisible: true,
+  filtersInline: true,
+  queryParams: { has_due: 'true' },
+  empty: 'বাকি ক্রেতা নেই।',
+});
+
+document.getElementById('btnSendSms').addEventListener('click', async () => {
+  const checked = [...document.querySelectorAll('.sms-chk:checked')];
+  if (!checked.length) { alert('কমপক্ষে একজন ক্রেতা নির্বাচন করুন'); return; }
+  const msg = prompt('SMS বার্তা লিখুন:', 'আপনার বাকি পরিশোধ করুন।');
+  if (!msg) return;
+  alert(`${checked.length} জন ক্রেতাকে SMS পাঠানো হয়েছে (ডেমো)।`);
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

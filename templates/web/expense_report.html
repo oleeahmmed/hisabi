@@ -1,0 +1,130 @@
+{% extends 'web/base.html' %}
+{% block title %}খরচের রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="file-bar-chart" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">খরচ রিপোর্ট</h1>
+        <p class="hk-inv-hero-sub">তারিখ দিয়ে সকল খরচ এন্ট্রির সারাংশ দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="expSummary">মোট ডাটাঃ — · মোট খরচঃ —</div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">খরচ তালিকা</span>
+        <p class="hk-form-subtitle">ফিল্টার, প্রিন্ট ও এক্সপোর্ট করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/expenses/entry/" class="hk-btn hk-btn-blue hk-btn-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          নতুন খরচ
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnDateSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>ফিল্টার করুন</span>
+            </button>
+            <button type="button" class="hk-btn hk-btn-print hk-btn-sm" onclick="window.print()">
+              <i data-lucide="printer"></i><span>প্রিন্ট</span>
+            </button>
+            <button type="button" id="btnExcel" class="hk-btn hk-btn-export hk-btn-sm" title="এক্সেল এক্সপোর্ট">
+              <i data-lucide="download"></i><span>এক্সপোর্ট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="repTable"></div>
+      <p id="emptyMsg" class="hk-dt-empty" style="display:none;color:var(--hk-success)">এই তারিখের মধ্যে কোন লেনদেন করা হয়নি।</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date();
+const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+document.getElementById('dateFrom').value = monthStart.toISOString().slice(0, 10);
+document.getElementById('dateTo').value = today.toISOString().slice(0, 10);
+
+function queryParams() {
+  const p = {
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+  };
+  const cat = new URLSearchParams(location.search).get('category');
+  if (cat) p.category = cat;
+  return p;
+}
+
+async function loadSummary() {
+  const q = new URLSearchParams(queryParams()).toString();
+  const d = await HK.get(`expenses/report_summary/?${q}`);
+  document.getElementById('expSummary').textContent =
+    `মোট ডাটাঃ ${d.count || 0} · মোট খরচঃ ${Number(d.total_expense || 0).toFixed(0)} টাকা`;
+}
+
+const cols = [
+  { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+  { key: 'category_name', label: 'খরচের খাত' },
+  { key: 'amount', label: 'টাকার পরিমাণ', render: (r) => Number(r.amount).toFixed(2) },
+  { key: 'description', label: 'বর্ণনা' },
+  { key: 'collector_name', label: 'কালেকশনকারী' },
+];
+
+const tbl = HKPage.mountDataTable('repTable', {
+  apiPath: 'expenses/',
+  columns: cols,
+  pageSize: 100,
+  actions: false,
+  filtersEl: '#hkListFilters',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  queryParams: queryParams(),
+  empty: '',
+  onLoaded: async (rows) => {
+    document.getElementById('emptyMsg').style.display = (!rows || !rows.length) ? 'block' : 'none';
+    await loadSummary();
+  },
+});
+
+document.getElementById('btnDateSearch').addEventListener('click', () => {
+  Object.assign(tbl.state.queryParams, queryParams());
+  tbl.reload();
+});
+
+document.getElementById('btnExcel').addEventListener('click', async () => {
+  await HKPage.exportRecords('csv', {
+    apiPath: 'expenses/',
+    columns: cols,
+    title: 'খরচ রিপোর্ট',
+    fileName: 'expense-report',
+    queryParams: queryParams(),
+  });
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

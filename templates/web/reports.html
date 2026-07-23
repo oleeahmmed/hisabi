@@ -1,0 +1,37 @@
+{% extends 'web/base.html' %}
+{% block title %}রিপোর্ট{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  <div class="hk-breadcrumb hk-classic">
+    <a href="/dashboard/"><i data-lucide="home" class="inline h-4 w-4"></i> হোম</a>
+    <span class="sep">/</span>
+    <span>রিপোর্ট</span>
+  </div>
+
+  <div class="hk-form-box wide">
+    <div class="hk-form-title">রিপোর্টসমূহ</div>
+    <div class="hk-form-body" style="padding:16px">
+      <div class="hk-quick-grid">
+        <a href="/reports/income-expense/" class="hk-quick-link"><i data-lucide="arrow-left-right"></i> আয়-ব্যয় রিপোর্ট</a>
+        <a href="/reports/stock/" class="hk-quick-link"><i data-lucide="package"></i> পণ্যের স্টক রিপোর্ট</a>
+        <a href="/reports/stock-by-product/" class="hk-quick-link"><i data-lucide="boxes"></i> পণ্য অনুযায়ী স্টক</a>
+        <a href="/reports/product-ledger/" class="hk-quick-link"><i data-lucide="book-open"></i> পণ্য লেজার রিপোর্ট</a>
+        <a href="/reports/gross-profit/" class="hk-quick-link"><i data-lucide="trending-up"></i> গ্রস প্রফিট</a>
+        <a href="/reports/net-profit/" class="hk-quick-link"><i data-lucide="line-chart"></i> নেট প্রফিট</a>
+        <a href="/reports/ledger/" class="hk-quick-link"><i data-lucide="scroll-text"></i> লেজার রিপোর্ট</a>
+        <a href="/reports/product-purchase-sales/" class="hk-quick-link"><i data-lucide="repeat"></i> ক্রয়-বিক্রয় রিপোর্ট</a>
+        <a href="/reports/daily-account/" class="hk-quick-link"><i data-lucide="calendar-days"></i> দৈনিক হিসাব</a>
+        <a href="/reports/stock-adjustment/" class="hk-quick-link"><i data-lucide="sliders-horizontal"></i> স্টক সমন্বয়</a>
+        <a href="/reports/product-sales/" class="hk-quick-link"><i data-lucide="shopping-cart"></i> পণ্য বিক্রয় রিপোর্ট</a>
+        <a href="/reports/due-collection/" class="hk-quick-link"><i data-lucide="hand-coins"></i> বাকি কালেকশন</a>
+        <a href="/reports/user-sales/" class="hk-quick-link"><i data-lucide="user-check"></i> ইউজার বিক্রয়</a>
+        <a href="/reports/user-collection/" class="hk-quick-link"><i data-lucide="wallet"></i> ইউজার সংগ্রহ</a>
+        <a href="/expenses/report/" class="hk-quick-link"><i data-lucide="file-bar-chart"></i> খরচের রিপোর্ট</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>if (window.lucide) lucide.createIcons();</script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends 'web/base.html' %}
+{% block title %}দৈনিক হিসাব রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="calendar-days" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">দৈনিক হিসাব</h1>
+        <p class="hk-inv-hero-sub">ক্রয়, বিক্রয় ও অন্যান্য দৈনিক হিসাব এক নজরে</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">দৈনিক হিসাব রিপোর্ট</span>
+        <p class="hk-form-subtitle">তারিখ দিয়ে রিপোর্ট দেখুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <button type="button" class="hk-btn hk-btn-outline hk-btn-sm" onclick="window.print()">
+          <i data-lucide="printer" class="h-4 w-4"></i>
+          প্রিন্ট
+        </button>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap">
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>রিপোর্ট দেখুন</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hk-inv-block">
+        <div class="hk-inv-block-head">ক্রয় রিপোর্ট</div>
+        <div class="hk-dt-scroll">
+          <table class="hk-dt-table" id="tblPurchase"><thead><tr><th>খাত</th><th>টাকা</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="hk-inv-block">
+        <div class="hk-inv-block-head">বিক্রয় রিপোর্ট</div>
+        <div class="hk-dt-scroll">
+          <table class="hk-dt-table" id="tblSales"><thead><tr><th>খাত</th><th>টাকা</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="hk-inv-block">
+        <div class="hk-inv-block-head">বাকি গ্রহণ/পরিশোধ ও দৈনিক খরচ</div>
+        <div class="hk-dt-scroll">
+          <table class="hk-dt-table" id="tblOther"><thead><tr><th>খাত</th><th>টাকা</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateFrom').value = today;
+document.getElementById('dateTo').value = today;
+
+function miniRow(label, val, hi) {
+  return `<tr class="${hi ? 'hk-dt-total-row' : ''}"><td>${label}</td><td style="text-align:right">${Number(val).toFixed(2)}</td></tr>`;
+}
+
+document.getElementById('btnSearch').addEventListener('click', async () => {
+  const q = new URLSearchParams({
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+  }).toString();
+  try {
+    const d = await HK.get(`reports/daily-account/?${q}`);
+    document.getElementById('tblPurchase').querySelector('tbody').innerHTML =
+      miniRow('মোট নগদ ক্রয়', d.purchase.cash) +
+      miniRow('মোট বাকি ক্রয়', d.purchase.credit) +
+      miniRow('মোট ক্রয়', d.purchase.total, true);
+    document.getElementById('tblSales').querySelector('tbody').innerHTML =
+      miniRow('মোট নগদ বিক্রয়', d.sales.cash) +
+      miniRow('মোট বাকি বিক্রয়', d.sales.credit) +
+      miniRow('মোট বিক্রয়', d.sales.total, true);
+    document.getElementById('tblOther').querySelector('tbody').innerHTML =
+      miniRow('মোট বাকি গ্রহণ', d.due_collection) +
+      miniRow('মোট বাকি পরিশোধ', d.due_payment) +
+      miniRow('মোট দৈনিক খরচ', d.daily_expense) +
+      miniRow('ডেলিভারি চার্জ', d.delivery_charge) +
+      miniRow('অন্যান্য নগদ জমা', d.cash_deposit) +
+      miniRow('ঋণ গ্রহণ', d.loan_received) +
+      miniRow('ঋণ প্রদান', d.loan_given) +
+      miniRow('কর্জ প্রদান', d.credit_given) +
+      miniRow('কর্জ গ্রহণ', d.credit_received) +
+      miniRow('অন্যান্য খাতের আয়', d.sector_income) +
+      miniRow('অন্যান্য খাতের খরচ', d.sector_expense);
+  } catch (ex) {
+    HKPage.toast(ex.message, false);
+  }
+});
+document.getElementById('btnSearch').click();
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

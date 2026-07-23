@@ -1,0 +1,65 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল সরবরাহকারী{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  {% include 'web/includes/hk_breadcrumb.html' with title='সকল সরবরাহকারী' %}
+  <div class="hk-form-box wide">
+    <div class="hk-form-body">
+      <div class="hk-directory-intro">
+        <p class="hk-directory-kicker">People &amp; Teams</p>
+        <h2 class="hk-directory-title">সকল সরবরাহকারী</h2>
+        <p class="hk-directory-sub">সরবরাহকারী তালিকা ও দেনা এক ক্লিকে সম্পাদনা করুন।</p>
+      </div>
+      <div id="supplierTable"></div>
+    </div>
+  </div>
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/suppliers/new/" class="hk-btn hk-btn-blue">নতুন সরবরাহকারী</a>
+    <button type="button" class="hk-btn hk-btn-orange" onclick="window.print()">প্রিন্ট</button>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function money(v) {
+  return Number(v || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
+}
+const cards = HKPage.mountEntityCards('supplierTable', {
+  apiPath: 'suppliers/',
+  empty: 'কোনো সরবরাহকারী নেই।',
+  mapItem: (r) => ({
+    id: r.id,
+    title: r.name || '—',
+    meta: HKPage.fmtDate(r.registered_date || r.created_at),
+    subtitle: r.phone || '—',
+    badge: r.is_active ? 'সক্রিয়' : 'বন্ধ',
+    badgeOn: !!r.is_active,
+    inactive: !r.is_active,
+    desc: r.address || '',
+    cta: { key: 'edit', label: 'View Profile' },
+    actions: [
+      { key: 'edit', label: 'Edit', icon: 'pencil' },
+      { key: 'toggle', label: r.is_active ? 'Block' : 'Unblock', icon: r.is_active ? 'ban' : 'check-circle' },
+    ],
+    stats: [
+      { label: 'দেনা', value: '৳' + money(r.current_balance), price: true },
+      { label: 'শুরুর', value: '৳' + money(r.opening_balance) },
+      { label: 'মোবাইল', value: r.phone || '—', accent: true },
+    ],
+  }),
+  onAction: async (key, id, row) => {
+    if (key === 'edit') {
+      window.location.href = `/suppliers/new/?id=${id}`;
+      return;
+    }
+    if (key === 'toggle') {
+      if (!HK.perms.can('suppliers', 'edit')) return;
+      try {
+        await HK.patch(`suppliers/${id}/`, { is_active: !row.is_active });
+        cards.reload();
+      } catch (ex) { HKPage.toast(ex.message, false); }
+    }
+  },
+});
+</script>
+{% endblock %}

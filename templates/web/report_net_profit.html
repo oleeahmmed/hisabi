@@ -1,0 +1,88 @@
+{% extends 'web/base.html' %}
+{% block title %}নেট প্রফিট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="line-chart" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">নেট প্রফিট</h1>
+        <p class="hk-inv-hero-sub">তারিখ রেঞ্জে মোট মুনাফার চার্ট দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">মোট মুনাফা রিপোর্ট</span>
+        <p class="hk-form-subtitle">তারিখ দিয়ে নেট প্রফিট দেখুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap">
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>নেট প্রফিট দেখুন</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="hk-report-chart-wrap">
+        <canvas id="profitChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+document.getElementById('dateFrom').value = monthStart.toISOString().slice(0, 10);
+document.getElementById('dateTo').value = new Date().toISOString().slice(0, 10);
+let chart;
+const colors = ['#7cb5ec', '#434348', '#90ed7d', '#f7a35c', '#8085e9', '#f15c80', '#e4d354', '#2b908f', '#f45b5b', '#91e8e1'];
+
+async function loadChart() {
+  const q = new URLSearchParams({
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+  }).toString();
+  const d = await HK.get(`reports/net-profit/?${q}`);
+  const cats = d.categories || [];
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('profitChart'), {
+    type: 'bar',
+    data: {
+      labels: cats.map((c) => c.label),
+      datasets: [{ label: 'Values', data: cats.map((c) => Number(c.value)), backgroundColor: colors.slice(0, cats.length) }],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { maxRotation: 45, minRotation: 45 } }, y: { beginAtZero: true } },
+    },
+  });
+}
+
+document.getElementById('btnSearch').addEventListener('click', () => loadChart().catch((e) => HKPage.toast(e.message, false)));
+loadChart().catch(() => {});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

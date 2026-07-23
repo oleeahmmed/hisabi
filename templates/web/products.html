@@ -1,0 +1,93 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল পণ্য{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  {% include 'web/includes/hk_breadcrumb.html' with title='সকল পণ্য' %}
+  <div class="hk-form-box wide">
+    <div class="hk-form-head" style="border-bottom:1px solid hsl(var(--border));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div class="hk-form-title" style="margin:0">পণ্য ও স্টক তালিকা</div>
+      <div style="display:flex;gap:8px;padding:8px 12px">
+        <button type="button" class="hk-btn hk-btn-outline hk-btn-sm is-active" id="viewCards">কার্ড</button>
+        <button type="button" class="hk-btn hk-btn-outline hk-btn-sm" id="viewTable">টেবিল</button>
+      </div>
+    </div>
+    <div class="hk-form-body">
+      <div id="productCards"></div>
+      <div id="productTable" hidden></div>
+    </div>
+  </div>
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/products/new/" class="hk-btn hk-btn-blue">নতুন পণ্য যোগ</a>
+    <button type="button" class="hk-btn hk-btn-orange" onclick="window.print()">প্রিন্ট</button>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function money(v) {
+  return Number(v || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
+}
+const cards = HKPage.mountEntityCards('productCards', {
+  apiPath: 'products/',
+  empty: 'কোনো পণ্য নেই।',
+  mapItem: (r) => ({
+    id: r.id,
+    title: r.name || '—',
+    meta: r.sku || '',
+    subtitle: r.category_name || 'ক্যাটাগরি নেই',
+    badge: r.is_active ? 'সক্রিয়' : 'বন্ধ',
+    badgeOn: !!r.is_active,
+    inactive: !r.is_active,
+    desc: r.company_name || '',
+    cta: { key: 'edit', label: 'View Profile' },
+    actions: [{ key: 'edit', label: 'Edit', icon: 'pencil' }],
+    stats: [
+      { label: 'বিক্রয়', value: '৳' + money(r.sale_price), price: true },
+      { label: 'স্টক', value: HKPage.bnNum(r.current_stock) },
+      { label: 'ক্রয়', value: '৳' + money(r.purchase_price), accent: true },
+    ],
+  }),
+  onAction: (key, id) => {
+    if (key === 'edit') window.location.href = `/products/new/?id=${id}`;
+  },
+});
+
+const tbl = HKPage.mountDataTable('productTable', {
+  apiPath: 'products/',
+  columns: [
+    { key: 'name', label: 'পণ্যের নাম' },
+    { key: 'category_name', label: 'ক্যাটাগরি', render: r => r.category_name || '—' },
+    { key: 'sku', label: 'SKU', render: r => r.sku || '—' },
+    { key: 'sale_price', label: 'বিক্রয় মূল্য', render: r => HKPage.bnNum(r.sale_price) },
+    { key: 'current_stock', label: 'স্টক', render: r => HKPage.bnNum(r.current_stock) },
+    { key: 'is_active', label: 'দৃশ্য / অদৃশ্য', render: r =>
+      r.is_active
+        ? '<span class="hk-dt-badge hk-dt-badge-ok">✓</span>'
+        : '<span class="hk-dt-badge hk-dt-badge-warn">✗</span>' },
+  ],
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  pageSize: 100,
+  perm: 'products',
+  empty: 'কোনো পণ্য নেই।',
+  autoLoad: false,
+  onEdit: id => { window.location.href = `/products/new/?id=${id}`; },
+});
+
+const btnCards = document.getElementById('viewCards');
+const btnTable = document.getElementById('viewTable');
+btnCards.addEventListener('click', () => {
+  document.getElementById('productCards').hidden = false;
+  document.getElementById('productTable').hidden = true;
+  btnCards.classList.add('is-active');
+  btnTable.classList.remove('is-active');
+});
+btnTable.addEventListener('click', () => {
+  document.getElementById('productCards').hidden = true;
+  document.getElementById('productTable').hidden = false;
+  btnTable.classList.add('is-active');
+  btnCards.classList.remove('is-active');
+  tbl.reload();
+});
+</script>
+{% endblock %}

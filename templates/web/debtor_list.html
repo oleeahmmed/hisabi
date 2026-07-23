@@ -1,0 +1,61 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল কর্জ গ্রহীতা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="users" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">সকল কর্জ গ্রহীতা</h1>
+        <p class="hk-inv-hero-sub">কর্জ গ্রহীতা প্রোফাইল ও বর্তমান ব্যালেন্স</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="hkCard" class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">কর্জ গ্রহীতা তালিকা</span>
+        <p class="hk-form-subtitle">সার্চ করে দেখুন বা নতুন যোগ করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/loans/debtor/" class="hk-btn hk-btn-blue hk-btn-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          নতুন গ্রহীতা
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="debtorTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+HKPage.mountDataTable('debtorTable', {
+  apiPath: 'debtors/',
+  columns: [
+    { key: 'registered_date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.registered_date) },
+    { key: 'name', label: 'নাম' },
+    { key: 'phone', label: 'মোবাইল' },
+    {
+      key: 'current_balance',
+      label: 'বর্তমান কর্জ',
+      render: (r) => Number(r.current_balance || 0).toFixed(2),
+    },
+  ],
+  pageSize: 25,
+  empty: 'কোন গ্রহীতা নেই।',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  onEdit: (id) => { window.location.href = `/loans/debtor/?id=${id}`; },
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

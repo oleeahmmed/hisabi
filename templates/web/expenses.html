@@ -1,0 +1,8 @@
+{% extends 'web/base.html' %}
+{% block title %}খরচ{% endblock %}
+{% block content %}
+{% include 'web/includes/data_table.html' with breadcrumb_section="Ledger" breadcrumb_current="খরচ" title="খরচ" subtitle="দৈনিক খরচ ও ব্যয়ের তালিকা।" section_label="হিসাব" table_section_title="খরচ তালিকা" table_title="Basic Table" %}
+{% endblock %}
+{% block extra_js %}
+<script>HK.renderList('expenses/', 'list', ['date', 'amount', 'description'], ['তারিখ', 'পরিমাণ', 'বিবরণ']);</script>
+{% endblock %}

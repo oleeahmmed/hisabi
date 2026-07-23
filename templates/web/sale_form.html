@@ -1,0 +1,328 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্য বিক্রয়{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-sale-form">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="receipt" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">পণ্য বিক্রয়</h1>
+        <p class="hk-inv-hero-sub">ক্রেতাকে পণ্য বিক্রয় — SCAN করলে পণ্য নির্বাচন হয়ে যাবে</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="saleForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন বিক্রয়</span>
+          <p class="hk-form-subtitle">তথ্য ও পণ্য লাইন পূরণ করে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="বিক্রয়ের সাধারণ তথ্য">
+          <label class="hk-inv-label" for="saleDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="date" id="saleDate" required>
+          </div>
+          <label class="hk-inv-label" for="custSelect">ক্রেতা</label>
+          <div class="hk-inv-control">
+            <select name="customer" id="custSelect"><option value="">ক্রেতা নির্বাচন</option></select>
+            <a href="/customers/new/" class="hk-btn hk-btn-blue hk-btn-sm" title="নতুন ক্রেতা">+</a>
+          </div>
+
+          <label class="hk-inv-label" for="payType">পেমেন্ট ধরন</label>
+          <div class="hk-inv-control">
+            <select name="payment_type" id="payType">
+              <option value="cash" selected>নগদ</option>
+              <option value="credit">বাকি</option>
+            </select>
+          </div>
+          <label class="hk-inv-label" for="paidAmt">পরিশোধিত</label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.01" name="paid" id="paidAmt" value="0" inputmode="decimal">
+          </div>
+
+          <label class="hk-inv-label" for="discountAmt">ছাড়</label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.01" name="discount" id="discountAmt" value="0" inputmode="decimal">
+          </div>
+        </div>
+
+        <div class="hk-inv-block">
+          <div class="hk-inv-block-head">পণ্য যুক্ত করুন</div>
+          <div class="hk-inv-block-body">
+            <div class="hk-line-wrap">
+              <table class="hk-line-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>পণ্য<span class="hk-req">*</span></th>
+                    <th>স্টক</th>
+                    <th>পরিমাণ<span class="hk-req">*</span></th>
+                    <th>বিক্রয় মূল্য<span class="hk-req">*</span></th>
+                    <th>ভ্যাট</th>
+                    <th>মোট</th>
+                    <th style="width:40px"></th>
+                  </tr>
+                </thead>
+                <tbody id="lineRowsDesk"></tbody>
+              </table>
+            </div>
+            <div class="hk-line-footer">
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button type="button" id="btnAddRow" class="hk-btn hk-btn-green">+ পণ্য যোগ করুন</button>
+              </div>
+              <div class="hk-line-total-box">
+                <span>মোট বিক্রয়:</span>
+                <strong id="grandTotal">0.00</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const msg = document.getElementById('hkMsg');
+const form = document.getElementById('saleForm');
+let products = [];
+let customerAc = null;
+let lineFormset = null;
+document.getElementById('saleDate').valueAsDate = new Date();
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#saleForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল বিক্রয় রশিদ',
+  apiPath: 'sales/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'invoice_no', label: 'রশিদ', render: (r) => r.invoice_no || `#${r.id}` },
+    { key: 'customer_name', label: 'ক্রেতা', render: (r) => r.customer_name || '—' },
+    { key: 'total', label: 'মোট', render: (r) => HKPage.fmtRecordAmount(r, { totalKey: 'total', linesKey: 'line_items' }) },
+    { key: 'paid', label: 'পরিশোধ', render: (r) => Number(r.paid).toFixed(2) },
+    { key: 'due', label: 'বাকি', render: (r) => Number(r.due).toFixed(2) },
+    { key: 'payment_type', label: 'ধরন', render: (r) => (r.payment_type === 'credit' ? 'বাকি' : 'নগদ') },
+  ],
+  perm: 'sale_form',
+  pageSize: 100,
+  bindSubmit: false,
+  filters: {
+    dates: true,
+    custom: [{
+      param: 'payment_type',
+      label: 'ধরন',
+      options: [
+        { value: '', label: 'সকল বিক্রয়' },
+        { value: 'credit', label: 'বাকি বিক্রয়' },
+        { value: 'cash', label: 'নগদ বিক্রয়' },
+      ],
+    }],
+  },
+  print: true,
+  tableOpts: { actions: false },
+});
+if (new URLSearchParams(location.search).get('records') === '1') recordsPanel?.open();
+
+async function loadOptions() {
+  const [cust, prod] = await Promise.all([
+    HK.get('customers/?page_size=500'),
+    HK.get('products/?page_size=500'),
+  ]);
+  products = (prod.results || prod).map((p) => ({
+    id: p.id, name: p.name, unit: p.unit_name || '—',
+    stock: p.current_stock, price: p.sale_price || 0,
+  }));
+  const custSelect = document.getElementById('custSelect');
+  custSelect.innerHTML = '<option value="">ক্রেতা নির্বাচন</option>';
+  (cust.results || cust).forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    const phone = x.phone ? ` · ${x.phone}` : '';
+    o.textContent = `${x.name}${phone}`;
+    custSelect.appendChild(o);
+  });
+  customerAc = HKPage.mountAutocompleteSelect(custSelect, {
+    placeholder: 'ক্রেতা খুঁজুন…',
+    sheetTitle: 'ক্রেতা নির্বাচন',
+    emptyText: 'কোনো ক্রেতা পাওয়া যায়নি',
+    picker: 'auto',
+    newItemHref: '/customers/new/',
+    newItemLabel: '+ নতুন ক্রেতা যোগ করুন',
+  });
+  if (!(cust.results || cust).length) {
+    HKPage.msg(msg, 'কোনো ক্রেতা নেই — আগে /customers/new/ থেকে ক্রেতা তৈরি করুন', false);
+  }
+  initLineFormset();
+  lineFormset.addRow();
+}
+
+function productOptions(sel = '') {
+  let h = '<option value="">পণ্য নির্বাচন</option>';
+  products.forEach((p) => {
+    h += `<option value="${p.id}" data-unit="${p.unit}" data-stock="${p.stock}" data-price="${p.price}" data-name="${p.name}"${String(p.id) === String(sel) ? ' selected' : ''}>${p.name} — (মজুত ${p.stock})</option>`;
+  });
+  return h;
+}
+
+function applyProductChange(root, opt) {
+  const stock = root.querySelector('.ln-stock');
+  const unit = root.querySelector('.ln-unit');
+  const price = root.querySelector('.ln-price');
+  if (stock) stock.textContent = opt?.dataset.stock ?? '—';
+  if (unit) unit.textContent = opt?.dataset.unit || '—';
+  if (price && opt?.dataset.price) price.value = opt.dataset.price;
+}
+
+function calcRowRoot(root) {
+  const qty = parseFloat(root.querySelector('.ln-qty')?.value) || 0;
+  const price = parseFloat(root.querySelector('.ln-price')?.value) || 0;
+  const vat = parseFloat(root.querySelector('.ln-vat')?.value) || 0;
+  const sub = qty * price;
+  const subEl = root.querySelector('.ln-subtotal');
+  if (subEl) subEl.textContent = sub.toFixed(2);
+  return sub + vat;
+}
+
+function syncCashPaid() {
+  if (document.getElementById('payType').value === 'cash') {
+    document.getElementById('paidAmt').value = document.getElementById('grandTotal').textContent;
+  }
+}
+
+function updateGrand() {
+  let sum = 0;
+  (lineFormset?.readLineRoots?.() || lineFormset?.activeRoots?.() || []).forEach((root) => {
+    sum += calcRowRoot(root);
+  });
+  const disc = parseFloat(document.getElementById('discountAmt').value) || 0;
+  document.getElementById('grandTotal').textContent = Math.max(sum - disc, 0).toFixed(2);
+  syncCashPaid();
+}
+
+function onProductLineChange(row, e) {
+  const opt = e.target.selectedOptions?.[0];
+  applyProductChange(row.deskEl, opt);
+  updateGrand();
+}
+
+function initLineFormset() {
+  lineFormset = HKPage.createDualLineFormset({
+    deskBody: '#lineRowsDesk',
+    tableOnly: true,
+    minRows: 1,
+    onChange: updateGrand,
+    renderDesk: (n) => `
+      <td class="ln-no">${n}</td>
+      <td><select class="ln-product" required>${productOptions()}</select></td>
+      <td class="hk-row-total ln-stock" style="font-weight:400;color:inherit">—</td>
+      <td><input type="number" class="ln-qty" step="0.001" min="0" placeholder="0"><span class="hk-row-unit ln-unit">—</span></td>
+      <td><input type="number" class="ln-price" step="0.01" min="0" value="0.00"></td>
+      <td><input type="number" class="ln-vat" step="0.01" min="0" value="0"></td>
+      <td class="hk-row-total ln-subtotal">0.00</td>
+      <td style="text-align:center"><button type="button" class="hk-line-remove ln-remove" aria-label="মুছুন">×</button></td>`,
+    bindRow(row) {
+      const root = row.deskEl;
+      root.querySelector('.ln-product')?.addEventListener('change', (e) => onProductLineChange(row, e));
+      root.querySelectorAll('.ln-qty,.ln-price,.ln-vat').forEach((el) => {
+        el.addEventListener('input', () => {
+          calcRowRoot(root);
+          updateGrand();
+        });
+      });
+    },
+    afterAdd(row) {
+      const sel = row.deskEl.querySelector('.ln-product');
+      if (sel) HKPage.mountLineProductAc(sel);
+    },
+  });
+}
+
+document.getElementById('btnAddRow')?.addEventListener('click', () => lineFormset?.addRow());
+document.getElementById('discountAmt').addEventListener('input', updateGrand);
+document.getElementById('payType').addEventListener('change', (e) => {
+  const paid = document.getElementById('paidAmt');
+  if (e.target.value === 'cash') {
+    paid.value = document.getElementById('grandTotal').textContent;
+  } else {
+    paid.value = '0';
+  }
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!lineFormset) { HKPage.msg(msg, 'ফর্ম লোড হচ্ছে, একটু অপেক্ষা করুন', false); return; }
+  lineFormset.prepareSubmit();
+  const fd = HKPage.formData(e.target);
+  const lines = [];
+  HKPage.collectFormsetLineRoots(lineFormset).forEach((root) => {
+    const product = root.querySelector('.ln-product')?.value;
+    const qty = root.querySelector('.ln-qty')?.value;
+    const unit_price = root.querySelector('.ln-price')?.value;
+    if (!product || !qty || Number(qty) <= 0 || unit_price === '' || Number(unit_price) <= 0) return;
+    const vat_amount = Number(root.querySelector('.ln-vat')?.value || 0);
+    const sub = Number(qty) * Number(unit_price);
+    lines.push({ product: Number(product), qty: Number(qty), unit_price: Number(unit_price), vat_amount, total: sub + vat_amount });
+  });
+  if (!lines.length) { HKPage.msg(msg, 'অন্তত একটি পণ্য নির্বাচন করে পরিমাণ ও মূল্য দিন', false); return; }
+  const total = lines.reduce((s, l) => s + l.total, 0);
+  if (total <= 0) { HKPage.msg(msg, 'বিক্রয়ের মোট পরিমাণ ০ এর বেশি হতে হবে', false); return; }
+  const discount = Number(fd.discount || 0);
+  const net = Math.max(total - discount, 0);
+  const paid = Number(fd.paid || 0);
+  const due = Math.max(net - paid, 0);
+  if (due > 0 && !fd.customer) {
+    HKPage.msg(msg, 'বাকি থাকলে ক্রেতা নির্বাচন করুন (বাকি বিক্রয়)', false);
+    return;
+  }
+  if (fd.payment_type === 'credit' && !fd.customer) {
+    HKPage.msg(msg, 'বাকি বিক্রয়ের জন্য ক্রেতা নির্বাচন আবশ্যক', false);
+    return;
+  }
+  try {
+    await HK.post('sales/', {
+      date: fd.date,
+      customer: fd.customer ? Number(fd.customer) : null,
+      payment_type: fd.payment_type || 'cash',
+      discount, paid, total: net, due, lines,
+    });
+    HKPage.msg(msg, `${lines.length} টি পণ্য সহ বিক্রয় সংরক্ষণ হয়েছে!`, true);
+    e.target.reset();
+    document.getElementById('saleDate').valueAsDate = new Date();
+    document.getElementById('payType').value = 'cash';
+    document.getElementById('paidAmt').value = '0';
+    document.getElementById('discountAmt').value = '0';
+    lineFormset.clear();
+    lineFormset.addRow();
+    updateGrand();
+    if (customerAc) customerAc.clear();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+if (!HK.auth.isLoggedIn()) window.location.href = '/login/';
+else loadOptions().catch((ex) => HKPage.msg(msg, ex.message, false));
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

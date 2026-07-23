@@ -1,0 +1,111 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্যের স্টক সমন্বয়{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="sliders-horizontal" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">স্টক সমন্বয়</h1>
+        <p class="hk-inv-hero-sub">পণ্যের বর্তমান মজুদ সংশোধন করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="adjForm" class="hk-inv-form">
+    <input type="hidden" id="editId">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">স্টক সমন্বয় করুন</span>
+          <p class="hk-form-subtitle">তালিকা থেকে পণ্য বেছে পরিমাণ দিন</p>
+        </div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="স্টক সমন্বয়">
+          <label class="hk-inv-label" for="adjStock">পরিমাণ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.001" id="adjStock" required value="0.00" placeholder="বর্তমান মজুদ">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="check" class="h-4 w-4"></i>
+            সংশোধন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+        <p class="hk-form-hint" style="margin:0.75rem 0 0">
+          তালিকার <strong>পরিবর্তন</strong> আইকনে ক্লিক করে বর্তমান মজুদ সংশোধন করুন।
+        </p>
+      </div>
+    </div>
+  </form>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">পণ্য তালিকা</span>
+        <p class="hk-form-subtitle">সার্চ করে পণ্য খুঁজুন</p>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="prodTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const msg = document.getElementById('hkMsg');
+const cols = [
+  { key: 'name', label: 'পণ্যের নাম' },
+  { key: 'batch', label: 'ব্যাচের নাম', render: () => 'পণ্যের ব্যাচ' },
+  { key: 'current_stock', label: 'বর্তমান মজুদ', render: (r) => Number(r.current_stock || 0).toFixed(2) },
+  {
+    key: 'edit',
+    label: 'পরিবর্তন',
+    render: (r) => `<button type="button" class="hk-dt-btn hk-dt-btn-edit" data-edit="${r.id}" data-stock="${r.current_stock}"><i data-lucide="pencil"></i></button>`,
+  },
+];
+const tbl = HKPage.mountDataTable('prodTable', {
+  apiPath: 'products/',
+  columns: cols,
+  pageSize: 100,
+  actions: false,
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  empty: 'কোনো পণ্য নেই।',
+});
+
+document.getElementById('prodTable').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-edit]');
+  if (!btn) return;
+  document.getElementById('editId').value = btn.dataset.edit;
+  document.getElementById('adjStock').value = btn.dataset.stock;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+document.getElementById('adjForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('editId').value;
+  if (!id) {
+    HKPage.msg(msg, 'পণ্য নির্বাচন করুন', false);
+    return;
+  }
+  try {
+    await HK.patch(`products/${id}/`, { current_stock: Number(document.getElementById('adjStock').value) });
+    HKPage.msg(msg, 'স্টক আপডেট হয়েছে!', true);
+    tbl.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

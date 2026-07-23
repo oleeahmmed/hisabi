@@ -1,0 +1,67 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল ক্রেতা{% endblock %}
+{% block main_pad %}{% endblock %}
+{% block content %}
+<div class="hk-classic hk-table-page">
+  {% include 'web/includes/hk_breadcrumb.html' with title='সকল ক্রেতা' %}
+  <div class="hk-form-box wide">
+    <div class="hk-form-body">
+      <div class="hk-directory-intro">
+        <p class="hk-directory-kicker">People &amp; Teams</p>
+        <h2 class="hk-directory-title">সকল ক্রেতা</h2>
+        <p class="hk-directory-sub">ক্রেতার প্রোফাইল, বাকি ও যোগাযোগ এক জায়গায় — খুঁজে সম্পাদনা করুন।</p>
+      </div>
+      <div id="customerTable"></div>
+    </div>
+  </div>
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/customers/new/" class="hk-btn hk-btn-blue">নতুন ক্রেতা</a>
+    <button type="button" class="hk-btn hk-btn-orange" onclick="window.print()">প্রিন্ট</button>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function money(v) {
+  return Number(v || 0).toLocaleString('bn-BD', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+const cards = HKPage.mountEntityCards('customerTable', {
+  apiPath: 'customers/',
+  empty: 'কোনো ক্রেতা নেই।',
+  mapItem: (r) => ({
+    id: r.id,
+    title: r.name || '—',
+    meta: r.area_name || '',
+    subtitle: r.phone || '—',
+    badge: r.is_active ? 'সক্রিয়' : 'বন্ধ',
+    badgeOn: !!r.is_active,
+    inactive: !r.is_active,
+    avatarUrl: r.photo_url || '',
+    desc: r.address || '',
+        cta: { key: 'edit', label: 'View Profile' },
+    actions: [
+      { key: 'edit', label: 'Edit', icon: 'pencil' },
+      { key: 'toggle', label: r.is_active ? 'Block' : 'Unblock', icon: r.is_active ? 'ban' : 'check-circle' },
+    ],
+    stats: [
+      { label: 'বাকি', value: '৳' + money(r.current_due), price: true },
+      { label: 'শুরুর', value: '৳' + money(r.opening_due) },
+      { label: 'মোবাইল', value: (r.phone || '—').toString().slice(0, 11), accent: true },
+    ],
+  }),
+  onAction: async (key, id, row) => {
+    if (key === 'edit') {
+      window.location.href = `/customers/new/?id=${id}`;
+      return;
+    }
+    if (key === 'toggle') {
+      if (!HK.perms.can('customers', 'edit')) return;
+      try {
+        await HK.patch(`customers/${id}/`, { is_active: !row.is_active });
+        cards.reload();
+      } catch (ex) { HKPage.toast(ex.message, false); }
+    }
+  },
+});
+</script>
+{% endblock %}

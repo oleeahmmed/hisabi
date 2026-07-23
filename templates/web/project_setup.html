@@ -1,0 +1,262 @@
+{% extends 'web/base.html' %}
+{% block title %}প্রজেক্ট সেটআপ{% endblock %}
+{% block content %}
+<div class="hk-classic" id="projectSetupPage" hidden>
+{% include 'web/includes/hk_breadcrumb.html' with title='প্রজেক্ট সেটআপ' %}
+<div class="hk-form-box wide">
+  <div class="hk-form-head" style="border-bottom:1px solid hsl(var(--border));margin-bottom:0">
+    <div class="hk-form-title"><span class="hk-form-title-text">প্রজেক্ট সেটআপ</span></div>
+    <div class="hk-actions hk-form-head-actions" style="border:none;padding:0;background:transparent">
+      <a href="/dashboard/" class="hk-btn hk-btn-outline hk-btn-sm"><i data-lucide="layout-dashboard"></i> ড্যাশবোর্ড</a>
+    </div>
+  </div>
+  <div class="hk-form-body">
+    <form id="projectForm">
+      <div class="hk-ps-nav">
+        <p class="hk-ps-intro">প্ল্যাটফর্ম ও পেমেন্ট নির্দেশনা — একটি ট্যাব বেছে সম্পাদনা করুন</p>
+        <div class="hk-ps-tabs" role="tablist" aria-label="প্রজেক্ট সেটআপ">
+          <button type="button" class="hk-ps-tab is-active" data-ps-tab="general" role="tab" aria-selected="true">সাধারণ</button>
+          <button type="button" class="hk-ps-tab" data-ps-tab="bkash" role="tab" aria-selected="false">bKash</button>
+          <button type="button" class="hk-ps-tab" data-ps-tab="nagad" role="tab" aria-selected="false">Nagad</button>
+          <button type="button" class="hk-ps-tab" data-ps-tab="rocket" role="tab" aria-selected="false">Rocket</button>
+          <button type="button" class="hk-ps-tab" data-ps-tab="support" role="tab" aria-selected="false">সাপোর্ট</button>
+        </div>
+      </div>
+
+      {# —— সাধারণ —— #}
+      <div class="hk-ps-panel is-active" data-ps-panel="general" role="tabpanel">
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">প্ল্যাটফর্ম নাম</div>
+          <div class="hk-field hk-col-span-3"><input name="platform_name"></div>
+
+          <div class="hk-label">bKash মার্চেন্ট<span class="hk-req">*</span></div>
+          <div class="hk-field"><input name="bkash_merchant_number" required placeholder="01XXXXXXXXX"></div>
+          <div class="hk-label">Nagad নম্বর</div>
+          <div class="hk-field"><input name="nagad_number" placeholder="01XXXXXXXXX"></div>
+
+          <div class="hk-label">Rocket নম্বর</div>
+          <div class="hk-field"><input name="rocket_number" placeholder="01XXXXXXXXX"></div>
+          <div class="hk-label">DBBL / Nexus</div>
+          <div class="hk-field"><input name="dbbl_number"></div>
+
+          <div class="hk-label">ডিফল্ট বিল (টাকা)</div>
+          <div class="hk-field"><input type="number" step="0.01" name="default_subscription_amount"></div>
+          <div class="hk-label">কাউন্টার হিন্ট</div>
+          <div class="hk-field"><input name="counter_number_hint"></div>
+
+          <div class="hk-label">বিল পেমেন্ট নোট</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="billing_footer_note" rows="4" data-ckeditor data-ck-lazy></textarea>
+          </div>
+
+          <div class="hk-label">CID সতর্কতা</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="cid_reference_warning" rows="3" data-ckeditor data-ck-lazy placeholder="{cid}"></textarea>
+            <p class="hk-form-hint">প্লেসহোল্ডার: <code>{cid}</code></p>
+          </div>
+
+          <div class="hk-label">পেমেন্ট অপশন</div>
+          <div class="hk-field hk-col-span-3" style="display:flex;gap:16px;flex-wrap:wrap">
+            <label><input type="checkbox" name="show_nagad" value="true"> Nagad দেখান</label>
+            <label><input type="checkbox" name="show_rocket" value="true"> Rocket দেখান</label>
+            <label><input type="checkbox" name="show_dbbl" value="true"> DBBL দেখান</label>
+          </div>
+        </div>
+      </div>
+
+      {# —— bKash —— #}
+      <div class="hk-ps-panel" data-ps-panel="bkash" role="tabpanel" hidden>
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">গাইড শিরোনাম</div>
+          <div class="hk-field"><input name="bkash_guide_title" placeholder="বিকাশে বিল পেমেন্ট"></div>
+          <div class="hk-label">গাইড সাবটাইটেল</div>
+          <div class="hk-field"><input name="bkash_guide_subtitle" placeholder="Payment Via bKash App"></div>
+
+          <div class="hk-label">ভূমিকা</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="bkash_intro_template" rows="4" data-ckeditor data-ck-lazy placeholder="{due_amount}, {bkash_number}, {cid}"></textarea>
+            <p class="hk-form-hint"><code>{due_amount}</code> · <code>{bkash_number}</code> · <code>{cid}</code></p>
+          </div>
+
+          <div class="hk-label">পেমেন্ট ধাপ</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="bkash_steps_text" rows="8" data-ckeditor data-ck-lazy placeholder="প্রতি অনুচ্ছেদ / লিস্ট আইটেম = একটি ধাপ"></textarea>
+            <p class="hk-form-hint">প্রতিটি প্যারাগ্রাফ বা লিস্ট আইটেম এক ধাপ হবে।</p>
+          </div>
+
+          <div class="hk-label">অতিরিক্ত নোট</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="bkash_notes_text" rows="4" data-ckeditor data-ck-lazy></textarea>
+          </div>
+        </div>
+      </div>
+
+      {# —— Nagad —— #}
+      <div class="hk-ps-panel" data-ps-panel="nagad" role="tabpanel" hidden>
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">গাইড শিরোনাম</div>
+          <div class="hk-field hk-col-span-3"><input name="nagad_guide_title" placeholder="নগদে বিল পেমেন্ট"></div>
+
+          <div class="hk-label">ভূমিকা</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="nagad_intro_template" rows="4" data-ckeditor data-ck-lazy placeholder="{due_amount}, {nagad_number}, {cid}"></textarea>
+            <p class="hk-form-hint"><code>{due_amount}</code> · <code>{nagad_number}</code> · <code>{cid}</code></p>
+          </div>
+
+          <div class="hk-label">পেমেন্ট ধাপ</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="nagad_steps_text" rows="8" data-ckeditor data-ck-lazy></textarea>
+          </div>
+
+          <div class="hk-label">অতিরিক্ত নোট</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="nagad_notes_text" rows="4" data-ckeditor data-ck-lazy></textarea>
+          </div>
+        </div>
+      </div>
+
+      {# —— Rocket —— #}
+      <div class="hk-ps-panel" data-ps-panel="rocket" role="tabpanel" hidden>
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">গাইড শিরোনাম</div>
+          <div class="hk-field hk-col-span-3"><input name="rocket_guide_title" placeholder="রকেটে বিল পেমেন্ট"></div>
+
+          <div class="hk-label">ভূমিকা</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="rocket_intro_template" rows="4" data-ckeditor data-ck-lazy placeholder="{due_amount}, {rocket_number}, {cid}"></textarea>
+            <p class="hk-form-hint"><code>{due_amount}</code> · <code>{rocket_number}</code> · <code>{cid}</code></p>
+          </div>
+
+          <div class="hk-label">পেমেন্ট ধাপ</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="rocket_steps_text" rows="8" data-ckeditor data-ck-lazy></textarea>
+          </div>
+
+          <div class="hk-label">অতিরিক্ত নোট</div>
+          <div class="hk-field hk-col-span-3">
+            <textarea name="rocket_notes_text" rows="4" data-ckeditor data-ck-lazy></textarea>
+          </div>
+        </div>
+      </div>
+
+      {# —— সাপোর্ট —— #}
+      <div class="hk-ps-panel" data-ps-panel="support" role="tabpanel" hidden>
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">সাপোর্ট ফোন</div>
+          <div class="hk-field hk-col-span-3"><input name="support_phones" placeholder="01708331713, 01708331714"></div>
+
+          <div class="hk-label">কল ফোন</div>
+          <div class="hk-field hk-col-span-3"><input name="call_phones" placeholder="01931101313, 01708331713"></div>
+        </div>
+      </div>
+
+      <div class="hk-actions">
+        <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+      </div>
+      <div id="hkMsg" class="hk-msg" style="display:none"></div>
+    </form>
+  </div>
+</div>
+</div>
+<div id="projectDenied" class="hk-classic" hidden>
+  <div class="hk-form-box wide"><div class="hk-form-body"><p class="hk-msg err">শুধুমাত্র সুপার অ্যাডমিন এই পেজ দেখতে পারবেন।</p></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const page = document.getElementById('projectSetupPage');
+  const denied = document.getElementById('projectDenied');
+  try {
+    const me = await HK.get('auth/me/');
+    if (me.is_staff || me.is_superuser) page.hidden = false;
+    else { denied.hidden = false; return; }
+  } catch (e) {
+    denied.hidden = false;
+    return;
+  }
+
+  const form = document.getElementById('projectForm');
+  const msg = document.getElementById('hkMsg');
+  const textFields = [
+    'platform_name','bkash_merchant_number','nagad_number','rocket_number','dbbl_number',
+    'default_subscription_amount','billing_footer_note','bkash_intro_template','cid_reference_warning',
+    'bkash_guide_title','bkash_guide_subtitle','bkash_steps_text','bkash_notes_text',
+    'nagad_intro_template','nagad_guide_title','nagad_steps_text','nagad_notes_text',
+    'rocket_intro_template','rocket_guide_title','rocket_steps_text','rocket_notes_text',
+    'support_phones','call_phones','counter_number_hint',
+  ];
+  const richNames = [
+    'billing_footer_note', 'cid_reference_warning',
+    'bkash_intro_template', 'bkash_steps_text', 'bkash_notes_text',
+    'nagad_intro_template', 'nagad_steps_text', 'nagad_notes_text',
+    'rocket_intro_template', 'rocket_steps_text', 'rocket_notes_text',
+  ];
+
+  function linesToEditorHtml(text) {
+    const raw = (text || '').trim();
+    if (!raw) return '';
+    if (/<\/?[a-z][\s\S]*>/i.test(raw)) return raw;
+    return raw.split('\n').filter(l => l.trim()).map(l => `<p>${l.trim()}</p>`).join('');
+  }
+
+  async function mountEditorsIn(panel) {
+    if (!window.HKEditor || !panel) return;
+    const nodes = panel.querySelectorAll('textarea[data-ckeditor]');
+    for (const ta of nodes) {
+      if (ta.dataset.ckeditorReady === '1') continue;
+      await HKEditor.mount(ta);
+    }
+  }
+
+  function activateTab(name) {
+    form.querySelectorAll('.hk-ps-tab').forEach(btn => {
+      const on = btn.dataset.psTab === name;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    form.querySelectorAll('.hk-ps-panel').forEach(panel => {
+      const on = panel.dataset.psPanel === name;
+      panel.classList.toggle('is-active', on);
+      panel.hidden = !on;
+    });
+    const active = form.querySelector(`.hk-ps-panel[data-ps-panel="${name}"]`);
+    mountEditorsIn(active);
+    if (window.lucide) lucide.createIcons();
+  }
+
+  form.querySelectorAll('.hk-ps-tab').forEach(btn => {
+    btn.addEventListener('click', () => activateTab(btn.dataset.psTab));
+  });
+
+  try {
+    const d = await HK.get('project-settings/');
+    textFields.forEach(k => {
+      if (!form.elements[k] || d[k] == null) return;
+      if (richNames.includes(k)) form.elements[k].value = linesToEditorHtml(d[k]);
+      else form.elements[k].value = d[k];
+    });
+    ['show_nagad','show_rocket','show_dbbl'].forEach(k => {
+      if (form.elements[k]) form.elements[k].checked = !!d[k];
+    });
+  } catch (e) { HKPage.toast(e.message, false); }
+
+  await mountEditorsIn(form.querySelector('.hk-ps-panel.is-active'));
+
+  HKPage.bindFormSave(form, 'project-settings/', msg, {
+    onSubmit: async (f) => {
+      if (window.HKEditor) HKEditor.sync(f);
+      const body = HKPage.formData(f);
+      ['show_nagad','show_rocket','show_dbbl'].forEach(k => {
+        body[k] = !!f.elements[k]?.checked;
+      });
+      if (body.default_subscription_amount) {
+        body.default_subscription_amount = Number(body.default_subscription_amount);
+      }
+      await HK.patch('project-settings/', body);
+      HKPage.msg(msg, 'প্রজেক্ট সেটআপ সংরক্ষণ হয়েছে!', true);
+    },
+  });
+});
+</script>
+{% endblock %}

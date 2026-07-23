@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="bn" class="scroll-smooth theme-transition">
+<head>
+  {% include 'web/includes/head.html' %}
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased" data-api-base="{{ API_BASE_URL }}" data-page="{{ page_id|default:'' }}" data-guest="true">
+  <script>
+  (function () {
+    try {
+      if (localStorage.getItem('hk_access')) location.replace('/dashboard/');
+    } catch (e) {}
+  })();
+  </script>
+  <main class="flex min-h-screen items-center justify-center p-4">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="hk-toast-stack" class="hk-toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="/static/ui/hisabkhata.js"></script>
+  <script src="/static/ui/hk-page.js?v=21"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

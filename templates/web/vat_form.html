@@ -1,0 +1,89 @@
+{% extends 'web/base.html' %}
+{% block title %}ভ্যাট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="percent" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ভ্যাট</h1>
+        <p class="hk-inv-hero-sub">ভ্যাট প্রোফাইল তৈরি করুন — হার ও মেয়াদ নির্ধারণ</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="hkForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন ভ্যাট প্রোফাইল</span>
+          <p class="hk-form-subtitle">নাম, হার ও মেয়াদ সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="ভ্যাট ফর্ম">
+          <label class="hk-inv-label" for="vat-name">নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="vat-name" name="name" required placeholder="ভ্যাট ট্যাগ নাম" autocomplete="off">
+          </div>
+          <label class="hk-inv-label" for="vat-percent">ভ্যাট % <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="vat-percent" type="number" step="0.01" name="vat_percent" required placeholder="শতাংশ">
+          </div>
+          <label class="hk-inv-label" for="vat-start">মেয়াদ শুরু <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="vat-start" type="date" name="start_date" required>
+          </div>
+          <label class="hk-inv-label" for="vat-end">মেয়াদ শেষ</label>
+          <div class="hk-inv-control">
+            <input id="vat-end" type="date" name="end_date">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const cols = [
+  { key: 'name', label: 'নাম' },
+  { key: 'vat_percent', label: 'ভ্যাট %' },
+  { key: 'start_date', label: 'শুরু', render: (r) => HKPage.fmtDate(r.start_date) },
+  { key: 'end_date', label: 'শেষ', render: (r) => HKPage.fmtDate(r.end_date) },
+];
+HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল ভ্যাট প্রোফাইল',
+  apiPath: 'vat-profiles/',
+  columns: cols,
+  perm: 'vat_form',
+  export: true,
+  exportFileName: 'vat_profiles',
+  submitOpts: { numbers: ['vat_percent'] },
+  onEdit: async (id) => {
+    const r = await HK.get(`vat-profiles/${id}/`);
+    ['name', 'vat_percent', 'start_date', 'end_date'].forEach((k) => {
+      if (form.elements[k] && r[k] != null) form.elements[k].value = r[k];
+    });
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

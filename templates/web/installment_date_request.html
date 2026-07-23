@@ -1,0 +1,114 @@
+{% extends 'web/base.html' %}
+{% block title %}অনুরোধকৃত কিস্তির তারিখ{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-area-page hk-page-inst-list">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="calendar-clock" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">তারিখ অনুরোধ</h1>
+        <p class="hk-inv-hero-sub">ক্রেতার কিস্তির তারিখ পরিবর্তনের নোট সংরক্ষণ করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="reqForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন তারিখ অনুরোধ</span>
+          <p class="hk-form-subtitle">ক্রেতা, তারিখ ও বর্ণনা লিখে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="তারিখ অনুরোধ ফর্ম">
+          <label class="hk-inv-label" for="custSelect">ক্রেতার নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <select name="customer" id="custSelect" required>
+              <option value="">ক্রেতা নির্বাচন করুন</option>
+            </select>
+          </div>
+          <label class="hk-inv-label" for="reqDate">তারিখ</label>
+          <div class="hk-inv-control">
+            <input type="date" name="date" id="reqDate">
+          </div>
+          <label class="hk-inv-label" for="reqDesc">বর্ণনা</label>
+          <div class="hk-inv-control">
+            <textarea name="description" id="reqDesc" rows="3" placeholder="বর্ণনা লিখুন…"></textarea>
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('reqForm');
+const msg = document.getElementById('hkMsg');
+document.getElementById('reqDate').valueAsDate = new Date();
+
+HK.get('customers/?page_size=500').then((cust) => {
+  (cust.results || cust).forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    o.textContent = `${x.name} ${x.member_no || ''}`.trim();
+    document.getElementById('custSelect').appendChild(o);
+  });
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = HKPage.formData(e.target);
+  try {
+    await HK.post('installment-date-requests/', {
+      customer: Number(fd.customer),
+      date: fd.date,
+      description: fd.description || '',
+    });
+    HKPage.msg(msg, 'সংরক্ষণ হয়েছে!', true);
+    e.target.reset();
+    document.getElementById('reqDate').valueAsDate = new Date();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#reqForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল কিস্তির নোট',
+  toggleLabel: 'সকল কিস্তির নোট',
+  apiPath: 'installment-date-requests/',
+  columns: [
+    { key: 'customer_name', label: 'ক্রেতা' },
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'description', label: 'বর্ণনা', render: (r) => r.description || '—' },
+  ],
+  perm: 'installment_date_request',
+  export: true,
+  exportFileName: 'installment-date-requests',
+  print: true,
+  filters: { dates: true },
+  tableOpts: { actions: false },
+  bindSubmit: false,
+  empty: 'কোনো নোট নেই।',
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

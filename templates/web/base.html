@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth theme-transition">
+<head>
+  {% include 'web/includes/head.html' %}
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased transition-colors duration-300 ease-in-out" data-api-base="{{ API_BASE_URL }}" data-page="{{ page_id|default:'' }}">
+  <script>
+  (function () {
+    try {
+      var hasToken = !!localStorage.getItem('hk_access');
+      var p = (location.pathname || '/').replace(/\/+$/, '') || '/';
+      if (hasToken) {
+        if (p === '/') {
+          location.replace('/dashboard/');
+          return;
+        }
+        return;
+      }
+      if (p === '/' || p === '/login') return;
+      location.replace('/login/?next=' + encodeURIComponent(location.pathname + location.search));
+    } catch (e) {}
+  })();
+  </script>
+  <div class="flex min-h-screen">
+    {% include 'web/includes/sidebar.html' %}
+
+    <div id="sidebar-overlay" class="fixed inset-0 z-30 hidden bg-black/60 lg:hidden" aria-hidden="true"></div>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      {% include 'web/includes/topbar.html' %}
+
+      <main class="hk-app-main flex-1 w-full min-w-0 overflow-x-hidden bg-muted/40 transition-colors duration-300 ease-in-out {% block main_pad %}p-4 lg:p-6{% endblock %}">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="hidden shrink-0 border-t border-border bg-card px-4 py-3 text-center text-xs text-muted-foreground lg:block lg:px-6">
+        <p id="site-copyright" data-brand-copyright>©</p>
+      </footer>
+    </div>
+
+  </div>
+
+  {% include 'web/includes/bottom_nav.html' %}
+  {% include 'web/includes/hk_profile_sheet.html' %}
+  {% include 'web/includes/credit_modal.html' %}
+
+  <div id="hk-toast-stack" class="hk-toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="/static/ui/hisabkhata.js?v=58"></script>
+  <script src="/static/ui/hk-ckeditor.js?v=2"></script>
+  <script src="/static/ui/hk-page.js?v=68"></script>
+  <script src="/static/ui/hk-datepicker.js?v=1"></script>
+  <script src="/static/ui/app.js?v=36"></script>
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+  {% block extra_js %}{% endblock %}
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.HKPage) HKPage.initAllFormHeaders();
+    });
+  </script>
+</body>
+</html>

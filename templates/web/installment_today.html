@@ -1,0 +1,144 @@
+{% extends 'web/base.html' %}
+{% block title %}আজকের কিস্তি{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-inst-list">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="calendar-check" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">আজকের কিস্তি</h1>
+        <p class="hk-inv-hero-sub">নির্ধারিত তারিখের অপরিশোধিত কিস্তি — সংগ্রহ ও বিস্তারিত</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="smsBalance">SMS ব্যালেন্স: —</div>
+
+  <div id="hkCard" class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">আজকের কিস্তি</span>
+        <p class="hk-form-subtitle">তারিখ অনুসারে অপরিশোধিত কিস্তি দেখুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <button type="button" id="btnSms" class="hk-btn hk-btn-green hk-btn-sm">
+          <i data-lucide="message-square" class="h-4 w-4"></i>
+          SMS সেন্ড
+        </button>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <p class="hk-form-hint" style="margin:0">
+        উপরের <strong>সকল আজকের কিস্তি</strong> বাটনে চাপলে তালিকা, সার্চ, ফিল্টার ও এক্সপোর্ট খুলবে।
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = HKPage.localDateStr(new Date());
+
+HK.get('sms-wallet/balance/').then((d) => {
+  document.getElementById('smsBalance').textContent =
+    `SMS ব্যালেন্স: ${d.balance ?? d.sms_balance ?? 0}`;
+}).catch(() => {
+  document.getElementById('smsBalance').textContent = 'SMS ব্যালেন্স: —';
+});
+
+function money(v) {
+  return Number(v || 0).toFixed(2);
+}
+
+const cols = [
+  {
+    key: 'customer_name',
+    label: 'ক্রেতা',
+    render: (r) => {
+      const name = HKPage._escHtml(r.customer_name || '—');
+      const addr = r.customer_address
+        ? `<span class="hk-dt-sub">${HKPage._escHtml(r.customer_address)}</span>`
+        : '';
+      return `<div class="hk-inst-cust-cell"><strong>${name}</strong>${addr}</div>`;
+    },
+  },
+  { key: 'area_name', label: 'এলাকা', render: (r) => r.area_name || '—' },
+  {
+    key: 'customer_phone',
+    label: 'মোবাইল',
+    render: (r) => (r.customer_phone
+      ? `<a href="tel:${r.customer_phone}" class="hk-link-phone">${r.customer_phone}</a>`
+      : '—'),
+  },
+  { key: 'due_amount', label: 'কিস্তি', render: (r) => money(r.due_amount) },
+  {
+    key: 'remaining',
+    label: 'বাকি',
+    render: (r) => `<span class="hk-dt-badge hk-dt-badge-warn">${money(r.remaining)}</span>`,
+  },
+  {
+    key: '_actions',
+    label: 'অ্যাকশন',
+    render: (r) => {
+      const rem = Number(r.remaining || 0);
+      const collect = rem > 0 && r.contract
+        ? `<button type="button" class="hk-dt-btn hk-dt-btn-collect" data-act="collect" data-contract="${r.contract}">টাকা গ্রহণ</button>`
+        : '';
+      const detail = r.contract
+        ? `<button type="button" class="hk-dt-btn hk-dt-btn-edit" data-act="detail" data-contract="${r.contract}">বিস্তারিত</button>`
+        : '';
+      return `<div class="hk-dt-actions hk-dt-actions--inline">${collect}${detail}</div>`;
+    },
+  },
+];
+
+HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkCard .hk-form-head-actions',
+  anchorEl: '#hkCard',
+  title: 'সকল আজকের কিস্তি',
+  toggleLabel: 'সকল আজকের কিস্তি',
+  apiPath: 'installment-payments/',
+  columns: cols,
+  perm: 'installment_today',
+  pageSize: 100,
+  export: true,
+  exportFileName: 'installment-today',
+  print: true,
+  bindSubmit: false,
+  queryParams: { unpaid: 'true', due_date: today },
+  empty: 'এই তারিখে কোন অপরিশোধিত কিস্তি নেই।',
+  filters: {
+    area: true,
+    custom: [
+      { label: 'কিস্তির তারিখ', param: 'due_date', type: 'date', value: today },
+      { label: 'স্টাফ', param: 'staff', api: 'staff/?page_size=200' },
+    ],
+  },
+  tableOpts: { actions: false },
+  onTableMounted: (tbl, panel) => {
+    panel.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const c = btn.dataset.contract;
+      if (!c) return;
+      if (btn.dataset.act === 'collect') {
+        window.location.href = `/installments/collect/?contract=${c}`;
+      } else if (btn.dataset.act === 'detail') {
+        window.location.href = `/installments/due-dates/?contract=${c}`;
+      }
+    });
+  },
+});
+
+document.getElementById('btnSms')?.addEventListener('click', () => {
+  HKPage.toast('SMS সেন্ড ফিচার শীঘ্রই আসবে', true);
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

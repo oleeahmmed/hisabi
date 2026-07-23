@@ -1,0 +1,55 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল অগ্রিম মূল্য ফি কালেকশন{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  <div class="hk-breadcrumb hk-classic">
+    <a href="/dashboard/"><i data-lucide="home" class="inline h-4 w-4"></i> হোম</a>
+    <span class="sep">/</span>
+    <a href="/advances/fee/">অগ্রিম মূল্য ফি কালেকশন</a>
+    <span class="sep">/</span>
+    <span>সকল অগ্রিম মূল্য ফি কালেকশন</span>
+  </div>
+  <div class="hk-form-box wide">
+    <div class="hk-form-body" style="padding:0">
+<div id="feeTable"></div>
+    </div>
+  </div>
+
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/advances/fee/" class="hk-btn hk-btn-blue">নতুন ফি কালেকশন</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const cols = [
+  { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+  { key: 'customer_name', label: 'কাস্টমার' },
+  { key: 'transaction_type_display', label: 'ফি টাইপ' },
+  { key: 'amount', label: 'টাকা', render: r => Number(r.amount).toFixed(2) },
+  { key: 'description', label: 'বর্ণনা' },
+];
+const tbl = HKPage.mountDataTable('feeTable', {
+  apiPath: 'advance-transactions/',
+  columns: cols,
+  pageSize: 25,
+  queryParams: { type: 'fee' },
+  actions: false,
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  empty: 'কোন অগ্রিম মূল্য কালেকশন করা হয়নি।',
+});
+document.getElementById('feeSearchBtn').addEventListener('click', () => {
+  const host = document.getElementById('feeTable');
+  host.querySelector('.hk-dt-search').value = document.getElementById('feeSearch').value;
+  host.querySelector('.hk-dt-search').dispatchEvent(new Event('input'));
+});
+document.getElementById('feeRefresh').addEventListener('click', () => tbl.reload());
+document.getElementById('feePageSize').addEventListener('change', e => {
+  const host = document.getElementById('feeTable');
+  host.querySelector('.hk-dt-pagesize').value = e.target.value;
+  host.querySelector('.hk-dt-pagesize').dispatchEvent(new Event('change'));
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'web/base.html' %}
+{% block title %}সাব-ইউজার পদবি সেটআপ{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='সাব-ইউজার পদবি সেটআপ' %}</div>
+  <form id="hkForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='নতুন পদবি তৈরি করুন' %}
+      <div class="hk-form-body">
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">CID<span class="hk-req">*</span></div>
+          <div class="hk-field"><input data-cid-field readonly></div>
+          <div class="hk-label">পদবির নাম<span class="hk-req">*</span></div>
+          <div class="hk-field"><input name="name" required placeholder="যেমন: শাখা ব্যবস্থাপক"></div>
+          <div class="hk-label">পদবির বর্ণনা</div>
+          <div class="hk-field hk-col-span-3"><textarea name="description" rows="3" placeholder="এই পদবির দায়িত্ব ও পরিধি সংক্ষেপে লিখুন"></textarea></div>
+        </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+</div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const cols = [{key:'name',label:'পদবির নাম'},{key:'created_by_phone',label:'তৈরি করেছেন'}];
+HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-actions',
+  anchorEl: form,
+  title: 'সকল পদবি',
+  apiPath: 'staff-designations/',
+  columns: cols,
+  perm: 'staff_designation',
+  onEdit: async id => {
+    const r = await HK.get(`staff-designations/${id}/`);
+    ['name','description'].forEach(k => { if (form.elements[k] && r[k] != null) form.elements[k].value = r[k]; });
+  },
+});
+</script>
+{% endblock %}

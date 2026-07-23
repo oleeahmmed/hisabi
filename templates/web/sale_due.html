@@ -1,0 +1,103 @@
+{% extends 'web/base.html' %}
+{% block title %}বাকি বিক্রয়{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="clock" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">বাকি বিক্রয়</h1>
+        <p class="hk-inv-hero-sub">বাকি ক্রেতাদের তালিকা — টাকা গ্রহণ ও বিস্তারিত দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="dueBanner">সর্বমোট বাকি পাওনা: — টাকা</div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">বাকি ক্রেতা তালিকা</span>
+        <p class="hk-form-subtitle">যাদের কাছে এখনও পাওনা আছে</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="dueTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function refreshDueBanner() {
+  try {
+    const d = await HK.get('customers/due_summary/');
+    document.getElementById('dueBanner').textContent =
+      `সর্বমোট বাকি পাওনা: ${Number(d.total_due).toFixed(2)} টাকা`;
+  } catch (_) {}
+}
+refreshDueBanner();
+
+function money(v) {
+  return Number(v || 0).toFixed(2);
+}
+
+const cols = [
+  {
+    key: 'name',
+    label: 'ক্রেতা',
+    render: (r) => `<a class="hk-inv-link" href="/customers/new/?id=${r.id}">${r.name || '—'}</a>`,
+  },
+  { key: 'phone', label: 'মোবাইল', render: (r) => r.phone || '—' },
+  { key: 'area_name', label: 'এলাকা', render: (r) => r.area_name || '—' },
+  { key: 'address', label: 'ঠিকানা', render: (r) => r.address || '—' },
+  {
+    key: 'current_due',
+    label: 'বাকি',
+    render: (r) => `<span class="hk-dt-badge hk-dt-badge-warn">${money(r.current_due)}</span>`,
+  },
+];
+
+const tbl = HKPage.mountDataTable('dueTable', {
+  apiPath: 'customers/',
+  queryParams: { has_due: 'true' },
+  columns: cols,
+  pageSize: 100,
+  perm: 'sale_due',
+  empty: 'কোনো বাকি ক্রেতা নেই।',
+  searchAlwaysVisible: true,
+  filtersInline: true,
+  editLabel: 'টাকা গ্রহণ',
+  allowDelete: false,
+  onEdit: async (id) => {
+    const row = (tbl.state._lastRows || []).find((r) => String(r.id) === String(id));
+    const due = Number(row?.current_due || 0);
+    const amount = prompt(`টাকা গ্রহণ (মোট বাকি ৳${money(due)}):`, String(due));
+    if (amount == null || amount === '' || isNaN(amount)) return;
+    try {
+      await HK.post('due-collections/', {
+        customer: Number(id),
+        date: new Date().toISOString().slice(0, 10),
+        amount: Number(amount),
+      });
+      HKPage.toast('টাকা গ্রহণ হয়েছে!', true);
+      tbl.reload();
+      refreshDueBanner();
+    } catch (e) {
+      HKPage.toast(e.message, false);
+    }
+  },
+  onLoaded: (rows) => {
+    tbl.state._lastRows = rows || [];
+  },
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

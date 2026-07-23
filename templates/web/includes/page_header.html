@@ -1,0 +1,18 @@
+{% if breadcrumb_section or breadcrumb_parent %}
+<div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+  {% if breadcrumb_section %}<span class="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">{{ breadcrumb_section }}</span>{% endif %}
+  {% if breadcrumb_parent %}
+  <span aria-hidden="true">/</span>
+  <a href="{{ breadcrumb_parent_url|default:'#' }}" class="transition-colors hover:text-foreground">{{ breadcrumb_parent }}</a>
+  {% endif %}
+  <span aria-hidden="true">/</span>
+  <span class="text-foreground">{{ breadcrumb_current|default:title }}</span>
+</div>
+{% endif %}
+
+{% if show_header_card|default:True %}
+<div class="mb-8 rounded-xl border border-border bg-card p-6 shadow-card">
+  <h1 class="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{{ title }}</h1>
+  {% if subtitle %}<p class="mt-2 max-w-3xl text-sm text-muted-foreground sm:text-base">{{ subtitle }}</p>{% endif %}
+</div>
+{% endif %}

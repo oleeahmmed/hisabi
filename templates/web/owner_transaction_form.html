@@ -1,0 +1,135 @@
+{% extends 'web/base.html' %}
+{% block title %}মালিক কর্তৃক লেনদেন{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="user-cog" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">মালিক লেনদেন</h1>
+        <p class="hk-inv-hero-sub">মালিক কর্তৃক উত্তোলন বা জমা এখানে এন্ট্রি করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="ownerForm" class="hk-inv-form">
+    <input type="hidden" name="id" id="editId">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন মালিক লেনদেন</span>
+          <p class="hk-form-subtitle">তারিখ, ধরন ও পরিমাণ দিয়ে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="মালিক লেনদেন ফর্ম">
+          <label class="hk-inv-label" for="ownDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="date" id="ownDate" required>
+          </div>
+          <label class="hk-inv-label" for="ownType">টাইপ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <select name="transaction_type" id="ownType" required>
+              <option value="">টাইপ নির্বাচন করুন</option>
+              <option value="withdrawal">মালিক কর্তৃক উত্তোলন</option>
+              <option value="deposit">মালিক কর্তৃক জমা</option>
+            </select>
+          </div>
+          <label class="hk-inv-label" for="ownAmt">পরিমাণ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.01" name="amount" id="ownAmt" required placeholder="0.00">
+          </div>
+          <label class="hk-inv-label" for="ownDesc">বর্ণনা</label>
+          <div class="hk-inv-control hk-inv-wide">
+            <input name="description" id="ownDesc" placeholder="বর্ণনা লিখুন">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('ownerForm');
+const msg = document.getElementById('hkMsg');
+document.getElementById('ownDate').value = HKPage.localDateStr
+  ? HKPage.localDateStr()
+  : new Date().toISOString().slice(0, 10);
+
+async function loadEdit() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) return;
+  document.getElementById('editId').value = id;
+  const s = await HK.get(`owner-transactions/${id}/`);
+  form.elements.date.value = s.date;
+  form.elements.transaction_type.value = s.transaction_type;
+  form.elements.amount.value = s.amount;
+  form.elements.description.value = s.description || '';
+}
+loadEdit().catch((e) => HKPage.msg(msg, e.message, false));
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = HKPage.formData(form);
+  const id = body.id;
+  delete body.id;
+  body.amount = Number(body.amount);
+  try {
+    if (id) await HK.put(`owner-transactions/${id}/`, body);
+    else await HK.post('owner-transactions/', body);
+    HKPage.msg(msg, 'লেনদেন সংরক্ষণ হয়েছে!', true);
+    if (!id) form.reset();
+    document.getElementById('ownDate').value = HKPage.localDateStr
+      ? HKPage.localDateStr()
+      : new Date().toISOString().slice(0, 10);
+    document.getElementById('editId').value = '';
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#ownerForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল মালিক লেনদেন',
+  toggleLabel: 'সকল মালিক লেনদেন',
+  apiPath: 'owner-transactions/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'transaction_type_display', label: 'ধরন' },
+    { key: 'amount', label: 'টাকা', render: (r) => Number(r.amount).toFixed(2) },
+    { key: 'description', label: 'বর্ণনা' },
+  ],
+  filters: { dates: true },
+  print: true,
+  export: true,
+  exportFileName: 'owner-transactions',
+  bindSubmit: false,
+  onEdit: (id) => { window.location.href = `/expenses/owner/?id=${id}`; },
+  summary: {
+    api: 'owner-transactions/report_summary/',
+    fields: [
+      { id: 'withdrawal', label: 'মোট উত্তোলন', key: 'total_withdrawal', format: 'money' },
+      { id: 'deposit', label: 'মোট জমা', key: 'total_deposit', format: 'money' },
+    ],
+  },
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

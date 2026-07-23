@@ -1,0 +1,121 @@
+{% extends 'web/base.html' %}
+{% block title %}কর্জ প্রদান করুন{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="upload" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">কর্জ প্রদান</h1>
+        <p class="hk-inv-hero-sub">গ্রহীতাকে দেওয়া কর্জ/ধার এখানে এন্ট্রি করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="giveForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন কর্জ প্রদান</span>
+          <p class="hk-form-subtitle">তারিখ, গ্রহীতা ও পরিমাণ দিয়ে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="কর্জ প্রদান ফর্ম">
+          <label class="hk-inv-label" for="giveDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="date" id="giveDate" required>
+          </div>
+          <label class="hk-inv-label" for="debtorSel">গ্রহীতা <span class="hk-req">*</span></label>
+          <div class="hk-inv-control hk-inv-control-inline">
+            <select name="debtor" id="debtorSel" required>
+              <option value="">গ্রহীতা নির্বাচন করুন</option>
+            </select>
+            <a href="/loans/debtor/" class="hk-btn hk-btn-blue hk-btn-sm" title="নতুন কর্জ গ্রহীতা">
+              <i data-lucide="plus" class="h-4 w-4"></i>
+            </a>
+          </div>
+          <label class="hk-inv-label" for="giveAmt">পরিমাণ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.01" min="0.01" name="amount" id="giveAmt" required placeholder="কর্জের পরিমাণ">
+          </div>
+          <label class="hk-inv-label hk-inv-top" for="giveDesc">বর্ণনা</label>
+          <div class="hk-inv-control hk-inv-wide">
+            <textarea name="description" id="giveDesc" rows="3" placeholder="বর্ণনা লিখুন"></textarea>
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('giveForm');
+const msg = document.getElementById('hkMsg');
+document.getElementById('giveDate').valueAsDate = new Date();
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#giveForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল কর্জ প্রদান',
+  toggleLabel: 'সকল কর্জ প্রদান',
+  apiPath: 'credits-given/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'debtor_name', label: 'গ্রহীতা' },
+    { key: 'amount', label: 'পরিমাণ', render: (r) => Number(r.amount).toFixed(2) },
+    { key: 'description', label: 'বর্ণনা' },
+  ],
+  filters: { dates: true },
+  print: true,
+  export: true,
+  exportFileName: 'credits-given',
+  tableOpts: { actions: false },
+  bindSubmit: false,
+});
+
+HK.get('debtors/?page_size=500').then((d) => {
+  (d.results || d).forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    o.textContent = x.name;
+    document.getElementById('debtorSel').appendChild(o);
+  });
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = HKPage.formData(e.target);
+  try {
+    await HK.post('credits-given/', {
+      date: fd.date,
+      debtor: Number(fd.debtor),
+      amount: Number(fd.amount),
+      description: fd.description || '',
+    });
+    HKPage.msg(msg, 'কর্জ প্রদান সংরক্ষণ হয়েছে!', true);
+    form.reset();
+    document.getElementById('giveDate').valueAsDate = new Date();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

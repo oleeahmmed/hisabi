@@ -1,0 +1,26 @@
+{# Mobile profile menu — same links as topbar dd-user #}
+<div id="hk-profile-backdrop" class="hk-profile-backdrop lg:hidden" hidden aria-hidden="true"></div>
+<div id="hk-profile-sheet" class="hk-profile-sheet lg:hidden" role="dialog" aria-label="অ্যাকাউন্ট মেনু" hidden>
+  <div class="hk-profile-sheet-handle" aria-hidden="true"></div>
+  <div class="hk-profile-sheet-head">
+    <span id="hk-profile-sheet-avatar" class="hk-profile-sheet-avatar" aria-hidden="true">HK</span>
+    <div class="hk-profile-sheet-who min-w-0">
+      <strong id="hk-profile-sheet-name" class="hk-profile-sheet-name">ব্যবহারকারী</strong>
+      <p id="hk-profile-sheet-phone" class="hk-profile-sheet-phone">—</p>
+      <p id="hk-profile-sheet-shop" class="hk-profile-sheet-shop" data-brand-shop>দোকান</p>
+    </div>
+  </div>
+  <nav class="hk-profile-sheet-nav" aria-label="প্রোফাইল মেনু">
+    <a href="/settings/profile/" class="hk-profile-sheet-link"><i data-lucide="user"></i><span>প্রোফাইল সম্পাদনা</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a href="/settings/store/" class="hk-profile-sheet-link"><i data-lucide="store"></i><span>দোকান সেটআপ</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a href="/settings/modules/" class="hk-profile-sheet-link hk-nav-modules-link"><i data-lucide="layout-grid"></i><span>মেনু সেটআপ</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a id="hk-profile-project-setup" class="hk-profile-sheet-link hidden" href="/dashboard/project-setup/" data-super-admin-only><i data-lucide="settings"></i><span>প্রজেক্ট সেটআপ</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a class="hk-profile-sheet-link hidden" href="/dashboard/subscriptions/" data-super-admin-only><i data-lucide="badge-dollar-sign"></i><span>সাবস্ক্রিপশন ম্যানেজ</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a class="hk-profile-sheet-link hidden" href="/dashboard/service-requests/" data-super-admin-only><i data-lucide="headphones"></i><span>সার্ভিস অনুরোধ</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a class="hk-profile-sheet-link hidden" href="/dashboard/users/" data-super-admin-only><i data-lucide="users"></i><span>সিস্টেম ইউজার</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a href="/dashboard/" class="hk-profile-sheet-link"><i data-lucide="layout-dashboard"></i><span>ড্যাশবোর্ড</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a href="/subscriptions/" class="hk-profile-sheet-link"><i data-lucide="wallet"></i><span>ক্রেডিট ও সাবস্ক্রিপশন</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <a href="/reports/" class="hk-profile-sheet-link" data-module="reports"><i data-lucide="bar-chart-3"></i><span>রিপোর্ট</span><i data-lucide="chevron-right" class="hk-profile-sheet-chev"></i></a>
+    <button type="button" id="hk-profile-logout" class="hk-profile-sheet-link is-danger"><i data-lucide="log-out"></i><span>লগ আউট</span></button>
+  </nav>
+</div>

@@ -1,0 +1,69 @@
+{% extends 'web/base.html' %}
+{% block title %}কিস্তি চুক্তি তালিকা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="folder-open" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">সকল কিস্তি চুক্তি</h1>
+        <p class="hk-inv-hero-sub">সংরক্ষিত চুক্তি দেখুন, সম্পাদনা করুন বা নতুন বিক্রয় শুরু করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">চুক্তি তালিকা</span>
+        <p class="hk-form-subtitle">কিস্তিতে বিক্রয় থেকে আসা রেকর্ড এখানেই</p>
+      </div>
+      <div class="hk-form-head-actions hk-inv-head-btns">
+        <a href="/installments/sale/" class="hk-btn hk-btn-blue hk-btn-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          নতুন কিস্তি বিক্রয়
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="instList"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+HKPage.mountDataTable('instList', {
+  apiPath: 'installment-contracts/',
+  perm: 'installment',
+  columns: [
+    { key: 'receipt_no', label: 'রশিদ নং' },
+    { key: 'member_no', label: 'সদস্য নং' },
+    { key: 'customer_name', label: 'ক্রেতা' },
+    { key: 'form_type', label: 'ফরম' },
+    { key: 'contract_date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.contract_date) },
+    { key: 'total_price', label: 'মোট', render: (r) => HKPage.fmtRecordAmount(r, { totalKey: 'total_price', scheduleField: 'total_price', linesKey: 'product_lines' }) },
+    { key: 'status', label: 'অবস্থা' },
+    { key: 'remaining_due', label: 'বাকি', render: (r) => Number(r.remaining_due || 0).toFixed(2) },
+  ],
+  pageSize: 100,
+  empty: 'কোনো চুক্তি নেই।',
+  searchAlwaysVisible: true,
+  filtersInline: true,
+  onEdit: (id) => {
+    HK.get(`installment-contracts/${id}/`).then((c) => {
+      const hasLines = (c.product_lines || []).length > 0;
+      window.location.href = hasLines
+        ? `/installments/sale/?id=${id}`
+        : `/installments/new/?edit=${id}`;
+    }).catch((ex) => HKPage.toast(ex.message, false));
+  },
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

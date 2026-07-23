@@ -1,0 +1,128 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্যের স্টক রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="package" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">স্টক রিপোর্ট</h1>
+        <p class="hk-inv-hero-sub">ক্যাটাগরি, পণ্য ও ব্যাচ অনুযায়ী মজুদ দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">পণ্যের স্টক</span>
+        <p class="hk-form-subtitle">ফিল্টার করে অনুসন্ধান করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <button type="button" class="hk-btn hk-btn-outline hk-btn-sm" onclick="window.print()">
+          <i data-lucide="printer" class="h-4 w-4"></i>
+          প্রিন্ট
+        </button>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap">
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">ক্যাটাগরি</span>
+            <div class="hk-filter-group-fields">
+              <select id="selCat" class="hk-filter-select"><option value="all">সকল ক্যাটাগরি</option></select>
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">পণ্য</span>
+            <div class="hk-filter-group-fields">
+              <select id="selProd" class="hk-filter-select"><option value="all">সকল পণ্য</option></select>
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">ব্যাচ</span>
+            <div class="hk-filter-group-fields">
+              <select id="selBatch" class="hk-filter-select"><option value="all">সকল ব্যাচ</option></select>
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">মজুদ</span>
+            <div class="hk-filter-group-fields">
+              <select id="selStock" class="hk-filter-select">
+                <option value="in_stock" selected>মজুদ আছে</option>
+                <option value="out_of_stock">মজুদ নেই</option>
+                <option value="all">সকল</option>
+              </select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>অনুসন্ধান</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="stockTable"><p class="hk-dt-empty">স্টক রিপোর্ট দেখতে ফিল্টার → অনুসন্ধান করুন।</p></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function loadSelects() {
+  const [cats, prods, batches] = await Promise.all([
+    HK.get('product-categories/?page_size=500'),
+    HK.get('products/?page_size=500'),
+    HK.get('batch-masters/?page_size=500'),
+  ]);
+  (cats.results || cats).forEach((c) => {
+    document.getElementById('selCat').innerHTML += `<option value="${c.id}">${c.name}</option>`;
+  });
+  (prods.results || prods).forEach((p) => {
+    document.getElementById('selProd').innerHTML += `<option value="${p.id}">${p.name}</option>`;
+  });
+  (batches.results || batches).forEach((b) => {
+    document.getElementById('selBatch').innerHTML += `<option value="${b.id}">${b.name}</option>`;
+  });
+}
+loadSelects().catch(() => {});
+
+function renderTable(rows) {
+  const host = document.getElementById('stockTable');
+  if (!rows.length) {
+    host.innerHTML = '<p class="hk-dt-empty">কোনো পণ্য পাওয়া যায়নি।</p>';
+    return;
+  }
+  let html = '<div class="hk-dt-scroll"><table class="hk-dt-table"><thead><tr><th>পণ্যের নাম</th><th>বর্তমান স্টক</th><th>ব্যাচের নাম</th><th>ক্রয় মূল্য/ইউনিট</th><th>পণ্যের স্টক মূল্য</th></tr></thead><tbody>';
+  rows.forEach((r, i) => {
+    html += `<tr class="${i === 0 ? 'hk-row-hi' : ''}"><td>${HKPage._escHtml(r.product_name)}</td><td>${Number(r.current_stock).toFixed(2)}</td><td>${HKPage._escHtml(r.batch_name)}</td><td>${Number(r.purchase_price).toFixed(2)}</td><td>${Number(r.stock_value).toFixed(2)}</td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  host.innerHTML = html;
+}
+
+async function runSearch() {
+  const q = new URLSearchParams({
+    category: document.getElementById('selCat').value,
+    product: document.getElementById('selProd').value,
+    batch: document.getElementById('selBatch').value,
+    stock_status: document.getElementById('selStock').value,
+  }).toString();
+  try {
+    const d = await HK.get(`reports/stock/?${q}`);
+    renderTable(d.rows || []);
+  } catch (ex) {
+    HKPage.toast(ex.message, false);
+  }
+}
+
+document.getElementById('btnSearch').addEventListener('click', runSearch);
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

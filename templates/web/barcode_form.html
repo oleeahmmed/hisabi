@@ -1,0 +1,33 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্যের বারকোড সেট করুন{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='পণ্যের বারকোড সেট করুন' %}</div>
+  <form id="hkForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='পণ্যের বারকোড সেট করুন' %}
+      <div class="hk-form-body">
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">পণ্য<span class="hk-req">*</span></div>
+          <div class="hk-field"><select name="product" id="prodSelect" required><option value="">পণ্য নির্বাচন করুন</option></select></div>
+          <div class="hk-label">অবস্থা<span class="hk-req">*</span></div>
+          <div class="hk-field"><select name="is_active"><option value="true">সক্রিয়</option><option value="false">নিষ্ক্রিয়</option></select></div>
+        </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+</div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const cols=[{key:'product_name',label:'পণ্য'},{key:'barcode',label:'বারকোড'},{key:'is_active',label:'অবস্থা',render:r=>r.is_active?'সক্রিয়':'নিষ্ক্রিয়'}];
+async function loadProducts(){const d=await HK.get('products/?page_size=500');const s=document.getElementById('prodSelect');(d.results||d).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;s.appendChild(o);});}
+const recordsPanel=HKPage.mountFormRecordsPanel({actionsEl:'#hkForm .hk-actions',anchorEl:form,title:'সকল বারকোড',apiPath:'product-barcodes/',columns:cols,perm:'barcode_form',filters:{status:{mode:'is_active',param:'is_active'}},empty:'কোন পণ্যের বারকোড ব্যাচ তৈরি হয়নি।',submitOpts:{booleans:['is_active'],numbers:['product']},onEdit:async id=>{const r=await HK.get(`product-barcodes/${id}/`);form.elements.product.value=r.product;form.elements.is_active.value=r.is_active?'true':'false';}});
+loadProducts();
+</script>
+{% endblock %}

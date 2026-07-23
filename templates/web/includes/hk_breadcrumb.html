@@ -1,0 +1,11 @@
+<nav class="hk-breadcrumb" aria-label="Breadcrumb">
+  <a href="/dashboard/" class="hk-bc-home" title="হোম"><i data-lucide="home" class="hk-bc-home-icon"></i></a>
+  {% if parent %}
+  <span class="hk-bc-sep" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+  <a href="{{ parent_url|default:'#' }}" class="hk-bc-link">{{ parent }}</a>
+  <span class="hk-bc-sep" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+  {% else %}
+  <span class="hk-bc-sep hk-bc-sep-dot" aria-hidden="true">·</span>
+  {% endif %}
+  <span class="hk-bc-current" aria-current="page">{{ title }}</span>
+</nav>

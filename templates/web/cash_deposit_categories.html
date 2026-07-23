@@ -1,0 +1,153 @@
+{% extends 'web/base.html' %}
+{% block title %}অন্যান্য নগদ জমার খাত{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="banknote" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">নগদ জমার খাত</h1>
+        <p class="hk-inv-hero-sub">অন্যান্য নগদ জমার খাত তৈরি করে জমা এন্ট্রি করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="cashCatForm" class="hk-inv-form">
+    <input type="hidden" name="id" id="editId">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন নগদ জমার খাত</span>
+          <p class="hk-form-subtitle">খাতের নাম লিখে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="নগদ জমার খাত ফর্ম">
+          <label class="hk-inv-label" for="cashName">নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input name="name" id="cashName" required placeholder="নগদ জমার খাতের নাম" autocomplete="off">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('cashCatForm');
+const msg = document.getElementById('hkMsg');
+
+const cols = [
+  { key: 'name', label: 'খাতের নাম' },
+  { key: 'total_amount', label: 'মোট জমা', render: (r) => Number(r.total_amount || 0).toFixed(2) },
+  {
+    key: 'add',
+    label: 'জমা',
+    render: (r) => `<button type="button" class="hk-btn hk-btn-green hk-btn-sm" data-add="${r.id}">জমা করুন</button>`,
+  },
+  {
+    key: 'edit',
+    label: 'সংশোধন',
+    render: (r) => `<button type="button" class="hk-dt-btn hk-dt-btn-edit" data-edit="${r.id}"><i data-lucide="pencil"></i></button>`,
+  },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#cashCatForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল নগদ জমার খাত',
+  toggleLabel: 'সকল নগদ জমার খাত',
+  apiPath: 'cash-deposit-categories/',
+  columns: cols,
+  pageSize: 100,
+  print: true,
+  export: true,
+  exportFileName: 'cash-deposit-categories',
+  filters: { dates: true },
+  tableOpts: { actions: false, empty: '' },
+  bindSubmit: false,
+  onLoaded: (rows) => {
+    let emptyEl = document.getElementById('cashEmptyMsg');
+    if (!emptyEl) {
+      emptyEl = document.createElement('p');
+      emptyEl.id = 'cashEmptyMsg';
+      emptyEl.className = 'hk-dt-empty';
+      emptyEl.style.color = 'var(--hk-link)';
+      document.getElementById(recordsPanel.tableHostId).after(emptyEl);
+    }
+    const hasData = rows && rows.some((r) => Number(r.total_amount) > 0);
+    emptyEl.textContent = 'এই তারিখ মধ্যে কোন অন্যান্য নগদ জমা হয়নি।';
+    emptyEl.style.display = hasData ? 'none' : 'block';
+  },
+  onTableMounted: (tbl, panel) => {
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const fromEl = panel.querySelector('[data-fr="date_from"]');
+    const toEl = panel.querySelector('[data-fr="date_to"]');
+    if (fromEl) fromEl.value = weekAgo.toISOString().slice(0, 10);
+    if (toEl) toEl.value = new Date().toISOString().slice(0, 10);
+    panel.querySelector(`#${recordsPanel.tableHostId}`).addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        const s = await HK.get(`cash-deposit-categories/${editBtn.dataset.edit}/`);
+        document.getElementById('editId').value = s.id;
+        document.getElementById('cashName').value = s.name;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const addBtn = e.target.closest('[data-add]');
+      if (!addBtn) return;
+      const amt = prompt('জমার পরিমাণ (টাকা):');
+      if (!amt || isNaN(amt)) return;
+      const desc = prompt('বর্ণনা (ঐচ্ছিক):') || '';
+      try {
+        await HK.post('cash-deposit-entries/', {
+          category: Number(addBtn.dataset.add),
+          date: new Date().toISOString().slice(0, 10),
+          amount: Number(amt),
+          description: desc,
+        });
+        recordsPanel.reload();
+        HKPage.toast('জমা সংরক্ষণ হয়েছে!', true);
+      } catch (ex) {
+        HKPage.toast(ex.message, false);
+      }
+    });
+    if (window.lucide) lucide.createIcons({ nodes: [panel] });
+  },
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = HKPage.formData(form);
+  const id = body.id;
+  delete body.id;
+  try {
+    if (id) await HK.put(`cash-deposit-categories/${id}/`, body);
+    else await HK.post('cash-deposit-categories/', body);
+    HKPage.msg(msg, 'খাত সংরক্ষণ হয়েছে!', true);
+    form.reset();
+    document.getElementById('editId').value = '';
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

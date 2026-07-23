@@ -1,0 +1,165 @@
+{% extends 'web/base.html' %}
+{% block title %}ক্রেতা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="users" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ক্রেতা</h1>
+        <p class="hk-inv-hero-sub">ক্রেতা যোগ ও সম্পাদনা — যোগাযোগ ও বাকি হিসাব ব্যবস্থাপনা</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="hkForm" class="hk-inv-form" enctype="multipart/form-data">
+    <input type="hidden" name="id" id="editId" value="">
+    <input type="hidden" name="registered_date" id="regDate">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন ক্রেতা</span>
+          <p class="hk-form-subtitle">তথ্য পূরণ করে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="ক্রেতা ফর্ম">
+          <label class="hk-inv-label" for="cust-name">নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="cust-name" name="name" required placeholder="ক্রেতার নাম লিখুন" autocomplete="name">
+          </div>
+          <label class="hk-inv-label" for="cust-phone">মোবাইল <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="cust-phone" name="phone" type="tel" maxlength="11" required placeholder="01XXXXXXXXX" inputmode="numeric" autocomplete="tel">
+          </div>
+
+          <label class="hk-inv-label hk-inv-top" for="cust-address">ঠিকানা</label>
+          <div class="hk-inv-control hk-inv-wide">
+            <textarea id="cust-address" name="address" rows="2" placeholder="ঠিকানা (ঐচ্ছিক)"></textarea>
+          </div>
+
+          <label class="hk-inv-label" for="cust-photo">ছবি</label>
+          <div class="hk-inv-control hk-inv-wide">
+            <input id="cust-photo" type="file" name="photo" accept="image/*" capture="environment">
+            <p class="hk-field-hint" id="photoHint" hidden></p>
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const msg = document.getElementById('hkMsg');
+
+function setToday() {
+  document.getElementById('regDate').value = new Date().toISOString().slice(0, 10);
+}
+setToday();
+
+function resetCustomerForm() {
+  form.reset();
+  document.getElementById('editId').value = '';
+  setToday();
+  document.getElementById('photoHint').hidden = true;
+  msg.style.display = 'none';
+}
+
+function applyCustomerToForm(c) {
+  document.getElementById('editId').value = c.id;
+  ['name', 'phone', 'address', 'registered_date'].forEach((k) => {
+    const el = form.elements[k];
+    if (el && c[k] != null && c[k] !== '') el.value = c[k];
+  });
+  if (c.photo_url) {
+    const hint = document.getElementById('photoHint');
+    hint.hidden = false;
+    hint.textContent = 'বর্তমান ছবি সংরক্ষিত — নতুন আপলোড করলে প্রতিস্থাপিত হবে';
+  }
+}
+
+const customerCols = [
+  { key: 'registered_date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.registered_date || r.created_at) },
+  { key: 'name', label: 'নাম', render: (r) => r.name || '—' },
+  { key: 'phone', label: 'মোবাইল', render: (r) => r.phone || '—' },
+  { key: 'address', label: 'ঠিকানা', render: (r) => r.address || '—' },
+  { key: 'current_due', label: 'মোট বাকি', render: (r) => Number(r.current_due).toFixed(2) },
+  { key: 'is_active', label: 'সক্রিয়', render: (r) =>
+    `<button type="button" class="hk-dt-toggle${r.is_active ? ' on' : ''}" data-id="${r.id}" data-val="${r.is_active}">${r.is_active ? '✓' : '✗'}</button>` },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল ক্রেতা',
+  apiPath: 'customers/',
+  columns: customerCols,
+  perm: 'customer_form',
+  pageSize: 100,
+  bindSubmit: false,
+  export: true,
+  exportFileName: 'customers',
+  filters: { status: { mode: 'is_active', param: 'is_active' } },
+  onEdit: async (id) => {
+    applyCustomerToForm(await HK.get(`customers/${id}/`));
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  onTableMounted: (tbl, panel) => {
+    panel.querySelector(`#${recordsPanel.tableHostId}`).addEventListener('click', async (e) => {
+      const btn = e.target.closest('.hk-dt-toggle');
+      if (!btn || !HK.perms.can('customers', 'edit')) return;
+      try {
+        await HK.patch(`customers/${btn.dataset.id}/`, { is_active: btn.dataset.val !== 'true' });
+        recordsPanel.reload();
+      } catch (ex) {
+        HKPage.toast(ex.message, false);
+      }
+    });
+  },
+});
+
+async function loadEdit() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) return;
+  applyCustomerToForm(await HK.get(`customers/${id}/`));
+}
+loadEdit().catch((e) => HKPage.msg(msg, e.message, false));
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!form.elements.name.value.trim()) { HKPage.toast('নাম দিন', false); return; }
+  if (!form.elements.phone.value.trim()) { HKPage.toast('মোবাইল নম্বর দিন', false); return; }
+  if (!document.getElementById('regDate').value) setToday();
+  const fd = new FormData(form);
+  const id = fd.get('id');
+  fd.delete('id');
+  if (!form.elements.photo.files.length) fd.delete('photo');
+  try {
+    if (id) await HK.patchForm(`customers/${id}/`, fd);
+    else await HK.postForm('customers/', fd);
+    HKPage.msg(msg, 'ক্রেতা সংরক্ষণ হয়েছে!', true);
+    if (!id) resetCustomerForm();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

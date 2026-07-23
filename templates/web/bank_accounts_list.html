@@ -1,0 +1,60 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল ব্যাংক একাউন্ট{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  <div class="hk-breadcrumb hk-classic">
+    <a href="/dashboard/"><i data-lucide="home" class="inline h-4 w-4"></i> হোম</a>
+    <span class="sep">/</span>
+    <a href="/banks/account/">ব্যাংক একাউন্ট</a>
+    <span class="sep">/</span>
+    <span>সকল ব্যাংক একাউন্ট</span>
+  </div>
+
+  <div class="hk-form-box wide">
+    <div class="hk-form-body">
+      <div class="hk-directory-intro">
+        <p class="hk-directory-kicker">Accounts</p>
+        <h2 class="hk-directory-title">সকল ব্যাংক একাউন্ট</h2>
+        <p class="hk-directory-sub">ব্যাংক একাউন্ট ও ব্যালেন্স এক নজরে।</p>
+      </div>
+      <div id="accTable"></div>
+    </div>
+  </div>
+
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/banks/account/" class="hk-btn hk-btn-blue">নতুন ব্যাংক একাউন্ট</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function money(v) {
+  return Number(v || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
+}
+HKPage.mountEntityCards('accTable', {
+  apiPath: 'bank-accounts/',
+  empty: 'কোন ব্যাংক একাউন্ট নেই।',
+  mapItem: (r) => ({
+    id: r.id,
+    title: r.account_name || r.bank_name || '—',
+    meta: r.account_type || '',
+    subtitle: r.bank_name || '—',
+    badge: r.status_display || (r.is_active ? 'সক্রিয়' : 'বন্ধ'),
+    badgeOn: (r.status_display || '').indexOf('বন্ধ') === -1 && r.is_active !== false,
+    inactive: r.is_active === false,
+    desc: [r.branch_name, r.account_number].filter(Boolean).join(' · ') || '',
+    cta: { key: 'edit', label: 'View Profile' },
+    actions: [{ key: 'edit', label: 'Edit', icon: 'pencil' }],
+    stats: [
+      { label: 'ব্যালেন্স', value: '৳' + money(r.current_balance), price: true },
+      { label: 'ব্রাঞ্চ', value: r.branch_name || '—' },
+      { label: 'নম্বর', value: r.account_number || '—', accent: true },
+    ],
+  }),
+  onAction: (key, id) => {
+    if (key === 'edit') window.location.href = `/banks/account/?id=${id}`;
+  },
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

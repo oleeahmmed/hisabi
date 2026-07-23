@@ -1,0 +1,57 @@
+{% extends 'web/base.html' %}
+{% block title %}প্রোফাইল সম্পাদনা{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='প্রোফাইল সম্পাদনা' %}</div>
+  <form id="profileForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='আমার প্রোফাইল' %}
+      <div class="hk-form-body">
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">নাম<span class="hk-req">*</span></div>
+          <div class="hk-field"><input name="first_name" required placeholder="আপনার নাম"></div>
+          <div class="hk-label">ইউজারনেম</div>
+          <div class="hk-field"><input name="username" readonly class="bg-muted/30"></div>
+          <div class="hk-label">মোবাইল</div>
+          <div class="hk-field"><input name="phone" maxlength="11" placeholder="01XXXXXXXXX"></div>
+          <div class="hk-label">ইমেইল</div>
+          <div class="hk-field"><input type="email" name="email" placeholder="ইমেইল"></div>
+          <div class="hk-label">নতুন পাসওয়ার্ড</div>
+          <div class="hk-field hk-col-span-3"><input type="password" name="password" autocomplete="new-password" placeholder="পরিবর্তন না করতে চাইলে খালি রাখুন"></div>
+        </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const form = document.getElementById('profileForm');
+  const msg = document.getElementById('hkMsg');
+  HKPage.setupFormHead(form.querySelector('.hk-actions'), { forRecordsPanel: false });
+  try {
+    const me = await HK.get('auth/me/');
+    ['first_name', 'username', 'phone', 'email'].forEach(k => {
+      if (form.elements[k] && me[k] != null) form.elements[k].value = me[k];
+    });
+  } catch (e) { HKPage.msg(msg, e.message || 'প্রোফাইল লোড ব্যর্থ', false); }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = HKPage.formData(form);
+    if (!body.password) delete body.password;
+    delete body.username;
+    try {
+      await HK.patch('auth/me/', body);
+      HKPage.msg(msg, 'প্রোফাইল আপডেট হয়েছে!', true);
+      HK.loadStoreProfile();
+    } catch (ex) { HKPage.msg(msg, ex.message, false); }
+  });
+});
+</script>
+{% endblock %}

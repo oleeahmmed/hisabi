@@ -1,0 +1,93 @@
+{% extends 'web/base.html' %}
+{% block title %}পরিশোধিত কিস্তির রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-inst-list">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="check-circle" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">পরিশোধিত রিপোর্ট</h1>
+        <p class="hk-inv-hero-sub">যেসব কিস্তি ইতিমধ্যে গ্রহণ করা হয়েছে — তারিখ দিয়ে দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="hkCard" class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">পরিশোধিত রিপোর্ট</span>
+        <p class="hk-form-subtitle">তারিখ রেঞ্জ দিয়ে পরিশোধিত কিস্তি দেখুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <p class="hk-form-hint" style="margin:0">
+        উপরের <strong>সকল পরিশোধিত কিস্তি</strong> বাটনে চাপলে তালিকা, সার্চ, ফিল্টার ও এক্সপোর্ট খুলবে।
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = HKPage.localDateStr(new Date());
+
+const cols = [
+  { key: 'receipt_no', label: 'রশিদ নাম্বার', render: (r) => r.receipt_no || '—' },
+  {
+    key: 'customer_name',
+    label: 'ক্রেতা',
+    render: (r) => `<div class="hk-inst-cust-cell"><strong>${HKPage._escHtml(r.customer_name || '—')}</strong></div>`,
+  },
+  {
+    key: 'customer_phone',
+    label: 'মোবাইল',
+    render: (r) => (r.customer_phone
+      ? `<a href="tel:${r.customer_phone}" class="hk-link-phone">${r.customer_phone}</a>`
+      : '—'),
+  },
+  { key: 'due_amount', label: 'কিস্তির টাকা', render: (r) => Number(r.due_amount).toFixed(2) },
+  {
+    key: 'paid_amount',
+    label: 'পরিশোধিত',
+    render: (r) => `<span class="hk-dt-badge hk-dt-badge-ok">${Number(r.paid_amount).toFixed(2)}</span>`,
+  },
+  { key: 'paid_date', label: 'পরিশোধের তারিখ', render: (r) => HKPage.fmtDate(r.paid_date) },
+  { key: 'due_date', label: 'নির্ধারিত তারিখ', render: (r) => HKPage.fmtDate(r.due_date) },
+];
+
+HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkCard .hk-form-head-actions',
+  anchorEl: '#hkCard',
+  title: 'সকল পরিশোধিত কিস্তি',
+  toggleLabel: 'সকল পরিশোধিত কিস্তি',
+  apiPath: 'installment-payments/',
+  columns: cols,
+  pageSize: 100,
+  export: true,
+  exportFileName: 'installment-paid',
+  print: true,
+  bindSubmit: false,
+  queryParams: { paid_only: 'true', paid_from: today, paid_to: today },
+  empty: 'এই তারিখে কোন পরিশোধিত কিস্তি নেই।',
+  filters: {
+    custom: [{
+      type: 'date_range',
+      label: 'তারিখ',
+      fromParam: 'paid_from',
+      toParam: 'paid_to',
+      from: today,
+      to: today,
+    }],
+  },
+  tableOpts: { actions: false },
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

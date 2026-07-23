@@ -1,0 +1,147 @@
+{% extends 'web/base.html' %}
+{% block title %}সরবরাহকারী{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="truck" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">সরবরাহকারী</h1>
+        <p class="hk-inv-hero-sub">সরবরাহকারী যোগ ও সম্পাদনা — যোগাযোগ ও হিসাব ব্যবস্থাপনা</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="hkForm" class="hk-inv-form">
+    <input type="hidden" name="id" id="editId" value="">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন সরবরাহকারী</span>
+          <p class="hk-form-subtitle">তথ্য পূরণ করে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="সরবরাহকারী ফর্ম">
+          <label class="hk-inv-label" for="regDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="registered_date" id="regDate" required>
+          </div>
+          <label class="hk-inv-label" for="sup-name">নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="sup-name" name="name" required placeholder="সরবরাহকারীর নাম" autocomplete="off">
+          </div>
+
+          <label class="hk-inv-label" for="sup-opening">শুরুর টাকা</label>
+          <div class="hk-inv-control">
+            <input id="sup-opening" type="number" step="0.01" name="opening_balance" placeholder="হিসাব শুরুর টাকা" value="0" inputmode="decimal">
+          </div>
+          <label class="hk-inv-label" for="sup-phone">মোবাইল</label>
+          <div class="hk-inv-control">
+            <input id="sup-phone" name="phone" maxlength="11" placeholder="মোবাইল নাম্বার" autocomplete="tel">
+          </div>
+
+          <label class="hk-inv-label hk-inv-top" for="sup-address">ঠিকানা</label>
+          <div class="hk-inv-control hk-inv-wide">
+            <textarea id="sup-address" name="address" rows="3" placeholder="ঠিকানা"></textarea>
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const msg = document.getElementById('hkMsg');
+document.getElementById('regDate').valueAsDate = new Date();
+
+function resetSupplierForm() {
+  form.reset();
+  document.getElementById('editId').value = '';
+  document.getElementById('regDate').valueAsDate = new Date();
+  if (form.elements.opening_balance) form.elements.opening_balance.value = '0';
+  msg.style.display = 'none';
+}
+
+function applySupplierToForm(s) {
+  document.getElementById('editId').value = s.id;
+  ['name', 'phone', 'address', 'registered_date', 'opening_balance'].forEach((k) => {
+    const el = form.elements[k];
+    if (el && s[k] != null) el.value = s[k];
+  });
+}
+
+async function loadEdit() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) return;
+  try {
+    applySupplierToForm(await HK.get(`suppliers/${id}/`));
+  } catch (e) {
+    HKPage.msg(msg, e.message, false);
+  }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = HKPage.formData(form);
+  const id = body.id;
+  delete body.id;
+  if (body.opening_balance !== undefined && body.opening_balance !== '') {
+    body.opening_balance = Number(body.opening_balance);
+  }
+  try {
+    if (id) await HK.put(`suppliers/${id}/`, body);
+    else await HK.post('suppliers/', body);
+    HKPage.msg(msg, 'সরবরাহকারী সংরক্ষণ হয়েছে!', true);
+    if (!id) resetSupplierForm();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+const supplierCols = [
+  { key: 'registered_date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.registered_date || r.created_at) },
+  { key: 'name', label: 'নাম', render: (r) => r.name || '—' },
+  { key: 'address', label: 'ঠিকানা', render: (r) => r.address || '—' },
+  { key: 'phone', label: 'মোবাইল', render: (r) => r.phone || '—' },
+  { key: 'current_balance', label: 'মোট দেনা', render: (r) => Number(r.current_balance).toFixed(2) },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল সরবরাহকারী',
+  apiPath: 'suppliers/',
+  columns: supplierCols,
+  perm: 'supplier_form',
+  pageSize: 100,
+  bindSubmit: false,
+  export: true,
+  exportFileName: 'suppliers',
+  filters: { area: true, status: { mode: 'is_active', param: 'is_active' } },
+  onEdit: async (id) => {
+    applySupplierToForm(await HK.get(`suppliers/${id}/`));
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+});
+
+loadEdit();
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

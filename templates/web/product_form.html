@@ -1,0 +1,216 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্য{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-product-form">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="package" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">পণ্য</h1>
+        <p class="hk-inv-hero-sub">পণ্য যোগ ও সম্পাদনা — মূল্য, স্টক ও শ্রেণী ব্যবস্থাপনা</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="hkForm" class="hk-inv-form">
+    <input type="hidden" name="id" id="editId" value="">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন পণ্য</span>
+          <p class="hk-form-subtitle">তথ্য পূরণ করে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="পণ্য ফর্ম">
+          <label class="hk-inv-label" for="prod-name">পণ্যের নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="prod-name" name="name" required placeholder="পণ্যের নাম" autocomplete="off">
+          </div>
+          <label class="hk-inv-label" for="prod-model">মডেল</label>
+          <div class="hk-inv-control">
+            <input id="prod-model" name="model" placeholder="মডেল নম্বর" autocomplete="off">
+          </div>
+
+          <label class="hk-inv-label" for="prod-company">কোম্পানি</label>
+          <div class="hk-inv-control">
+            <input id="prod-company" name="company_name" placeholder="কোম্পানির নাম" autocomplete="off">
+          </div>
+          <label class="hk-inv-label" for="vatSelect">ভ্যাট</label>
+          <div class="hk-inv-control">
+            <select name="vat_profile" id="vatSelect"><option value="">NO VAT</option></select>
+          </div>
+
+          <label class="hk-inv-label" for="catSelect">ক্যাটাগরি <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <select name="category" id="catSelect" required><option value="">নির্বাচন…</option></select>
+            <a href="/inventory/categories/" class="hk-btn hk-btn-blue hk-btn-sm" title="ক্যাটাগরি যোগ">+</a>
+          </div>
+          <label class="hk-inv-label" for="unitSelect">ইউনিট <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <select name="unit" id="unitSelect" required><option value="">নির্বাচন…</option></select>
+            <a href="/inventory/units/" class="hk-btn hk-btn-blue hk-btn-sm" title="ইউনিট যোগ">+</a>
+          </div>
+
+          <label class="hk-inv-label" for="prod-barcode">বারকোড</label>
+          <div class="hk-inv-control">
+            <input id="prod-barcode" name="barcode" placeholder="খালি রাখলে অটো হতে পারে" autocomplete="off">
+          </div>
+          <label class="hk-inv-label" for="prod-status">স্ট্যাটাস</label>
+          <div class="hk-inv-control">
+            <select id="prod-status" name="is_active">
+              <option value="true" selected>সক্রিয়</option>
+              <option value="false">নিষ্ক্রিয়</option>
+            </select>
+          </div>
+
+          <label class="hk-inv-label" for="prod-purchase">ক্রয় মূল্য <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="prod-purchase" type="number" step="0.01" name="purchase_price" value="0.00" required inputmode="decimal">
+          </div>
+          <label class="hk-inv-label" for="prod-sale">বিক্রয় মূল্য <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="prod-sale" type="number" step="0.01" name="sale_price" required placeholder="0.00" inputmode="decimal">
+          </div>
+
+          <label class="hk-inv-label" for="prod-stock">শুরুর মজুদ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="prod-stock" type="number" step="0.001" name="opening_stock" required placeholder="0" inputmode="decimal">
+          </div>
+          <label class="hk-inv-label" for="prod-alert">সতর্কতা</label>
+          <div class="hk-inv-control">
+            <input id="prod-alert" type="number" step="0.001" name="min_stock_alert" placeholder="কম স্টক সতর্কতা" inputmode="decimal">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const msg = document.getElementById('hkMsg');
+
+async function fillSelect(url, selId, labelKey = 'name') {
+  const d = await HK.get(url);
+  const rows = d.results || d;
+  const s = document.getElementById(selId);
+  if (!s) return;
+  const first = s.querySelector('option');
+  const firstHtml = first ? first.outerHTML : '<option value=""></option>';
+  s.innerHTML = firstHtml;
+  rows.forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    o.textContent = x[labelKey];
+    s.appendChild(o);
+  });
+}
+
+Promise.all([
+  fillSelect('product-categories/', 'catSelect'),
+  fillSelect('units/', 'unitSelect'),
+  fillSelect('vat-profiles/', 'vatSelect'),
+]);
+
+function resetProductForm() {
+  form.reset();
+  document.getElementById('editId').value = '';
+  if (form.elements.is_active) form.elements.is_active.value = 'true';
+  if (form.elements.purchase_price) form.elements.purchase_price.value = '0.00';
+  msg.style.display = 'none';
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = HKPage.formData(form);
+  const id = body.id || document.getElementById('editId').value;
+  delete body.id;
+  ['category', 'unit', 'vat_profile', 'purchase_price', 'sale_price', 'opening_stock', 'min_stock_alert'].forEach((k) => {
+    if (body[k] !== undefined && body[k] !== '') body[k] = Number(body[k]);
+  });
+  body.is_active = body.is_active === 'true' || body.is_active === true;
+  if (!id && body.opening_stock != null) body.current_stock = body.opening_stock;
+  try {
+    if (id) await HK.patch(`products/${id}/`, body);
+    else await HK.post('products/', body);
+    HKPage.msg(msg, id ? 'পণ্য আপডেট হয়েছে!' : 'পণ্য সংরক্ষণ হয়েছে!', true);
+    resetProductForm();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+function applyProductToForm(r) {
+  document.getElementById('editId').value = r.id;
+  ['name', 'model', 'company_name', 'barcode', 'purchase_price', 'sale_price', 'opening_stock', 'min_stock_alert'].forEach((k) => {
+    if (form.elements[k] && r[k] != null) form.elements[k].value = r[k];
+  });
+  if (form.elements.category) form.elements.category.value = r.category || '';
+  if (form.elements.unit) form.elements.unit.value = r.unit || '';
+  if (form.elements.vat_profile) form.elements.vat_profile.value = r.vat_profile || '';
+  if (form.elements.is_active) form.elements.is_active.value = r.is_active ? 'true' : 'false';
+}
+
+async function loadEditFromQuery() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) return;
+  try {
+    applyProductToForm(await HK.get(`products/${id}/`));
+  } catch (e) {
+    HKPage.toast(e.message, false);
+  }
+}
+
+const productCols = [
+  { key: 'name', label: 'পণ্যের নাম' },
+  { key: 'barcode', label: 'বারকোড', render: (r) => r.barcode || '—' },
+  { key: 'category_name', label: 'ক্যাটাগরি', render: (r) => r.category_name || '—' },
+  { key: 'sale_price', label: 'বিক্রয় মূল্য', render: (r) => HKPage.bnNum(r.sale_price) },
+  { key: 'current_stock', label: 'স্টক', render: (r) => HKPage.bnNum(r.current_stock) },
+  { key: 'is_active', label: 'স্ট্যাটাস', render: (r) =>
+    r.is_active
+      ? '<span class="hk-dt-badge hk-dt-badge-ok">সক্রিয়</span>'
+      : '<span class="hk-dt-badge hk-dt-badge-warn">নিষ্ক্রিয়</span>' },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল পণ্য',
+  apiPath: 'products/',
+  columns: productCols,
+  perm: 'product_form',
+  pageSize: 100,
+  bindSubmit: false,
+  export: true,
+  exportFileName: 'products',
+  filters: {
+    category: { api: 'product-categories/', param: 'category' },
+    status: { mode: 'is_active', param: 'is_active' },
+  },
+  onEdit: async (id) => {
+    applyProductToForm(await HK.get(`products/${id}/`));
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+});
+
+setTimeout(loadEditFromQuery, 400);
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

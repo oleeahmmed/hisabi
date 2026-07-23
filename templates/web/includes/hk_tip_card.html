@@ -1,0 +1,19 @@
+<aside class="hk-tip-card{% if tip_class %} {{ tip_class }}{% endif %}" role="note">
+  <span class="hk-tip-card-ico" aria-hidden="true">
+    <i data-lucide="{{ tip_icon|default:'info' }}"></i>
+  </span>
+  <div class="hk-tip-card-copy">
+    <h4 class="hk-tip-card-title">{{ title|default:'রেকর্ড কোথায়?' }}</h4>
+    <p class="hk-tip-card-text">
+      {% if tip_html %}
+        {{ tip_html|safe }}
+      {% elif tip %}
+        {{ tip }}
+      {% else %}
+        সকল তালিকা ফর্মের উপরের
+        <strong>{{ tip_btn|default:'রেকর্ডস' }}</strong>
+        বাটনে চাপলেই খুলবে।
+      {% endif %}
+    </p>
+  </div>
+</aside>

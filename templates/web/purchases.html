@@ -1,0 +1,38 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল ক্রয়{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  {% include 'web/includes/hk_breadcrumb.html' with title='সকল ক্রয়' %}
+  <div class="hk-form-box wide">
+    <div class="hk-form-title">ক্রয় তালিকা</div>
+    <div class="hk-form-body" style="padding:0">
+      <div id="purchaseTable"></div>
+    </div>
+  </div>
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/purchases/new/" class="hk-btn hk-btn-green">পণ্য ক্রয় করুন</a>
+    <button type="button" class="hk-btn hk-btn-orange" onclick="window.print()">প্রিন্ট</button>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const cols = [
+  { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+  { key: 'invoice_no', label: 'ইনভয়েস', render: r => r.invoice_no || `#${r.id}` },
+  { key: 'supplier_name', label: 'সরবরাহকারী', render: r => r.supplier_name || '—' },
+  { key: 'total', label: 'মোট', render: r => Number(r.total).toFixed(2) },
+  { key: 'paid', label: 'পরিশোধ', render: r => Number(r.paid).toFixed(2) },
+  { key: 'due', label: 'বাকি', render: r => Number(r.due).toFixed(2) },
+  { key: 'payment_type', label: 'ধরন', render: r => r.payment_type === 'credit' ? 'বাকি' : 'নগদ' },
+];
+HKPage.mountDataTable('purchaseTable', {
+  apiPath: 'purchases/',
+  columns: cols,
+  pageSize: 100,
+  perm: 'purchases',
+  actions: false,
+  empty: 'কোনো ক্রয় নেই।',
+});
+</script>
+{% endblock %}

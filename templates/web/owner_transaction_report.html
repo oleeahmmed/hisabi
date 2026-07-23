@@ -1,0 +1,124 @@
+{% extends 'web/base.html' %}
+{% block title %}মালিক কর্তৃক লেনদেন রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="pie-chart" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">মালিক রিপোর্ট</h1>
+        <p class="hk-inv-hero-sub">মালিক উত্তোলন ও জমার সারাংশ তারিখ দিয়ে দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="ownerSummary">মোট উত্তোলনঃ — · মোট জমাঃ —</div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">মালিক লেনদেন রিপোর্ট</span>
+        <p class="hk-form-subtitle">তারিখ ও ধরন দিয়ে ফিল্টার করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/expenses/owner/" class="hk-btn hk-btn-blue hk-btn-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          নতুন লেনদেন
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">ধরন</span>
+            <div class="hk-filter-group-fields">
+              <select id="filterType" class="hk-filter-select">
+                <option value="">সকল</option>
+                <option value="withdrawal">উত্তোলন</option>
+                <option value="deposit">জমা</option>
+              </select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>ফিল্টার করুন</span>
+            </button>
+            <button type="button" class="hk-btn hk-btn-print hk-btn-sm" onclick="window.print()">
+              <i data-lucide="printer"></i><span>প্রিন্ট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="repTable"></div>
+      <p id="emptyMsg" class="hk-dt-empty" style="display:none;color:var(--hk-success)">এই তারিখের মধ্যে কোন লেনদেন করা হয়নি।</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateFrom').value = today;
+document.getElementById('dateTo').value = today;
+
+function queryParams() {
+  const type = document.getElementById('filterType').value;
+  const p = {
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+  };
+  if (type) p.type = type;
+  return p;
+}
+
+async function loadSummary() {
+  const q = new URLSearchParams(queryParams()).toString();
+  const d = await HK.get(`owner-transactions/report_summary/?${q}`);
+  document.getElementById('ownerSummary').textContent =
+    `মোট উত্তোলনঃ ${Number(d.total_withdrawal || 0).toFixed(0)} · মোট জমাঃ ${Number(d.total_deposit || 0).toFixed(0)}`;
+}
+
+const tbl = HKPage.mountDataTable('repTable', {
+  filtersEl: '#hkListFilters',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  apiPath: 'owner-transactions/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'transaction_type_display', label: 'লেনদেন ধরণ' },
+    { key: 'amount', label: 'টাকার পরিমাণ', render: (r) => Number(r.amount).toFixed(2) },
+    { key: 'description', label: 'বর্ণনা' },
+    { key: 'collector_name', label: 'কালেকশনকারীর নাম' },
+  ],
+  pageSize: 25,
+  actions: false,
+  queryParams: queryParams(),
+  empty: '',
+  onLoaded: async (rows) => {
+    document.getElementById('emptyMsg').style.display = (!rows || !rows.length) ? 'block' : 'none';
+    await loadSummary();
+  },
+});
+
+document.getElementById('btnSearch').addEventListener('click', () => {
+  Object.assign(tbl.state.queryParams, queryParams());
+  tbl.reload();
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

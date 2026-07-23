@@ -1,0 +1,133 @@
+{% extends 'web/base.html' %}
+{% block title %}বিস্তারিত — কিস্তিতে পণ্য বিক্রয়{% endblock %}
+{% block content %}
+<div class="hk-classic hk-inst-sale-detail">
+  <nav class="hk-breadcrumb hk-breadcrumb--sub" id="detailBc">
+    <a href="/dashboard/">হোম</a><span>/</span><span>বিস্তারিত</span>
+  </nav>
+
+  <div class="hk-inst-detail-toolbar no-print">
+    <button type="button" class="hk-btn hk-btn-blue hk-btn-sm" onclick="window.print()"><i data-lucide="printer"></i> প্রিন্ট</button>
+  </div>
+
+  <div class="hk-form-box wide hk-inst-detail-box">
+    <div class="hk-inst-detail-table-wrap hk-table-scroll-wrap" id="detailDesk"></div>
+    <div class="hk-inst-detail-cards" id="detailMob"></div>
+    <p id="detailEmpty" class="hk-inst-detail-empty" hidden>কোনো তথ্য পাওয়া যায়নি</p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const contractId = new URLSearchParams(location.search).get('contract');
+const COLS = [
+  { k: 'date', l: 'বিক্রয়ের তারিখ' },
+  { k: 'customer', l: 'ক্রেতার নাম' },
+  { k: 'phone', l: 'মোবাইল নাম্বার' },
+  { k: 'product', l: 'পণ্যের নাম' },
+  { k: 'batch', l: 'ব্যাচের নাম' },
+  { k: 'stock', l: 'মজুদ পণ্য' },
+  { k: 'qty', l: 'বিক্রয়-পরিমাণ' },
+  { k: 'unit_price', l: 'বিক্রয় মূল্য/ইউনিট' },
+  { k: 'total', l: 'মোট মূল্য' },
+  { k: 'discount', l: 'ছাড়' },
+  { k: 'delivery', l: 'ডেলিভারি চার্জ' },
+  { k: 'payable', l: 'পরিশোধ মূল্য' },
+  { k: 'down', l: 'ডাউন পেমেন্ট (নগদ)' },
+];
+
+function money(v) { return Number(v || 0).toFixed(2); }
+
+function buildRows(c, products) {
+  const sched = c.schedule || {};
+  const totalPrice = Number(c.total_price || sched.total_price || 0);
+  const down = Number(c.down_payment || sched.down_payment || 0);
+  const lines = c.product_lines || [];
+  if (!lines.length) {
+    return [{
+      date: HKPage.fmtDate(c.contract_date),
+      customer: c.customer_name || '—',
+      phone: c.customer_phone || '—',
+      product: '—',
+      batch: '—',
+      stock: '—',
+      qty: '—',
+      unit_price: '—',
+      total: money(totalPrice),
+      discount: '0.00',
+      delivery: '0.00',
+      payable: money(totalPrice),
+      down: money(down),
+    }];
+  }
+  return lines.map((pl, i) => {
+    const meta = products.find(p => String(p.id) === String(pl.product));
+    return {
+      date: HKPage.fmtDate(c.contract_date),
+      customer: c.customer_name || '—',
+      phone: c.customer_phone || '—',
+      product: pl.product_name || pl.product_name_display || meta?.name || '—',
+      batch: '—',
+      stock: meta ? money(meta.current_stock) : '—',
+      qty: money(pl.qty),
+      unit_price: money(pl.unit_price),
+      total: money(pl.total),
+      discount: '0.00',
+      delivery: '0.00',
+      payable: money(i === 0 ? totalPrice : 0),
+      down: money(i === 0 ? down : 0),
+    };
+  });
+}
+
+function renderDesk(rows) {
+  const head = COLS.map(c => `<th>${c.l}</th>`).join('');
+  const body = rows.map(r => `<tr>${COLS.map(c => `<td>${r[c.k]}</td>`).join('')}</tr>`).join('');
+  document.getElementById('detailDesk').innerHTML = `
+    <table class="hk-line-table hk-inst-detail-table">
+      <thead><tr>${head}</tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+}
+
+function renderMob(rows) {
+  document.getElementById('detailMob').innerHTML = rows.map((r, i) => `
+    <article class="hk-inst-detail-card">
+      <div class="hk-inst-detail-card-head">পণ্য ${i + 1}</div>
+      ${COLS.map(c => `
+        <div class="hk-inst-detail-row">
+          <span>${c.l}</span><strong>${r[c.k]}</strong>
+        </div>`).join('')}
+    </article>`).join('');
+}
+
+async function load() {
+  if (!contractId) {
+    document.getElementById('detailEmpty').hidden = false;
+    document.getElementById('detailEmpty').textContent = 'চুক্তি আইডি দিন (?contract=)';
+    return;
+  }
+  if (!HK.auth.isLoggedIn()) { window.location.href = '/login/'; return; }
+  try {
+    const [c, prod] = await Promise.all([
+      HK.get(`installment-contracts/${contractId}/`),
+      HK.get('products/?page_size=500'),
+    ]);
+    const products = prod.results || prod;
+    document.getElementById('detailBc').innerHTML = `
+      <a href="/dashboard/">হোম</a><span>/</span>
+      <a href="/installments/sale/">কিস্তিতে পণ্য বিক্রয়</a><span>/</span>
+      <span>বিস্তারিত</span>`;
+    const rows = buildRows(c, products);
+    renderDesk(rows);
+    renderMob(rows);
+    if (window.lucide) lucide.createIcons();
+  } catch (ex) {
+    document.getElementById('detailEmpty').hidden = false;
+    document.getElementById('detailEmpty').textContent = ex.message || 'লোড ব্যর্থ';
+  }
+}
+
+load();
+</script>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'web/base.html' %}
+{% block title %}স্টাফ তৈরি করুন{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='স্টাফ তৈরি করুন' %}</div>
+  <form id="hkForm">
+    <input type="hidden" name="id" id="staffEditId" value="">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='স্টাফ তৈরি করুন' title_id='staffFormTitle' %}
+      <div class="hk-form-body">
+        <div class="hk-form-grid hk-g4">
+        <div class="hk-label">CID<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="text" data-cid-field readonly></div>
+        <div class="hk-label">স্টাফের পদবি<span class="hk-req">*</span></div>
+        <div class="hk-field"><select name="designation_ref" id="desigSelect" required><option value="">একটি নির্বাচন করুন</option></select></div>
+
+        <div class="hk-label">স্টাফের নাম<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="text" name="name" required placeholder="স্টাফের নাম লিখুন"></div>
+        <div class="hk-label">মোবাইল<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="tel" name="phone" maxlength="11" required placeholder="মোবাইল নম্বর লিখুন"></div>
+
+        <div class="hk-label">ইমেইল</div>
+        <div class="hk-field"><input type="email" name="email" placeholder="স্টাফের ইমেইল লিখুন"></div>
+        <div class="hk-label">লগইন আইডি<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="text" name="login_id" required placeholder="লগইন আইডি লিখুন"></div>
+
+        <div class="hk-label">ঠিকানা</div>
+        <div class="hk-field hk-col-span-3"><input type="text" name="address" placeholder="স্টাফের ঠিকানা লিখুন"></div>
+
+        <div class="hk-label">পাসওয়ার্ড<span class="hk-req">*</span></div>
+        <div class="hk-field hk-col-span-3"><input type="text" name="login_password" placeholder="পাসওয়ার্ড লিখুন (নতুন স্টাফের জন্য আবশ্যক)"></div>
+      </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue" id="staffSaveBtn">সংরক্ষণ করুন</button>
+</div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(async () => {
+  const d = await HK.get('staff-designations/');
+  const sel = document.getElementById('desigSelect');
+  (d.results||d).forEach(x => { const o=document.createElement('option'); o.value=x.id; o.textContent=x.name; sel.appendChild(o); });
+})();
+
+const form = document.getElementById('hkForm');
+const msg = document.getElementById('hkMsg');
+const editId = document.getElementById('staffEditId');
+
+function resetStaffForm() {
+  editId.value = '';
+  form.reset();
+  const titleEl = document.getElementById('staffFormTitle');
+  const titleText = titleEl?.querySelector('.hk-form-title-text') || titleEl;
+  if (titleText) titleText.textContent = 'স্টাফ তৈরি করুন';
+  document.getElementById('staffSaveBtn').textContent = 'সংরক্ষণ করুন';
+  msg.style.display = 'none';
+  HKPage.loadTenantCid();
+}
+
+async function startEdit(id, row) {
+  try {
+    const r = row || await HK.get(`staff/${id}/`);
+    editId.value = r.id;
+    ['name','phone','email','address','login_id'].forEach(k => {
+      if (form.elements[k] && r[k] != null) form.elements[k].value = r[k];
+    });
+    form.elements.login_password.value = '';
+    if (r.designation_ref) form.elements.designation_ref.value = r.designation_ref;
+    const titleEl = document.getElementById('staffFormTitle');
+    const titleText = titleEl?.querySelector('.hk-form-title-text') || titleEl;
+    if (titleText) titleText.textContent = 'স্টাফ সম্পাদনা';
+    document.getElementById('staffSaveBtn').textContent = 'সংরক্ষণ করুন';
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (ex) { HKPage.toast(ex.message, false); }
+}
+
+const staffRecordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-actions',
+  anchorEl: form,
+  title: 'সকল স্টাফ',
+  apiPath: 'staff/',
+  columns: [
+    { key: 'name', label: 'নাম' },
+    { key: 'designation', label: 'পদবি' },
+    { key: 'phone', label: 'মোবাইল' },
+    { key: 'address', label: 'ঠিকানা', render: r => r.address || '—' },
+    { key: 'login_id', label: 'লগইন আইডি' },
+    { key: 'has_login', label: 'লগইন', render: r => r.has_login ? 'সক্রিয়' : 'নেই' },
+  ],
+  perm: 'staff_form',
+  pageSize: 100,
+  bindSubmit: false,
+  onEdit: (id) => startEdit(id),
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const body = HKPage.formData(form);
+  const id = editId.value || form.dataset.hkEditId || '';
+  if (id) delete body.id;
+  if (body.designation_ref) {
+    body.designation_ref = Number(body.designation_ref);
+    body.designation = document.getElementById('desigSelect').selectedOptions[0]?.textContent || '';
+  }
+  try {
+    if (id) {
+      if (!body.login_password) delete body.login_password;
+      await HK.patch(`staff/${id}/`, body);
+      HKPage.msg(msg, 'সম্পাদনা সম্পন্ন হয়েছে!', true);
+    } else {
+      if (!body.login_id || !body.login_password) throw new Error('লগইন আইডি ও পাসওয়ার্ড দিন');
+      await HK.post('staff/', body);
+      HKPage.msg(msg, 'সংরক্ষণ হয়েছে!', true);
+    }
+    resetStaffForm();
+    staffRecordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+// Also wire save button if layout moved it outside <form>
+HKPage._formSaveHandlers.set(form, async (e) => {
+  form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+});
+HKPage.attachFormSaveButton(form);
+</script>
+{% endblock %}

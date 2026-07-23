@@ -1,0 +1,169 @@
+{% extends 'web/base.html' %}
+{% block title %}খরচ এন্ট্রি{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="plus-circle" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">খরচ এন্ট্রি</h1>
+        <p class="hk-inv-hero-sub">খাত ও পরিমাণ দিয়ে দৈনন্দিন খরচ সংরক্ষণ করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="expForm" class="hk-inv-form">
+    <input type="hidden" name="id" id="editId">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন খরচ এন্ট্রি</span>
+          <p class="hk-form-subtitle">তারিখ, খাত ও টাকা দিয়ে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="খরচ এন্ট্রি ফর্ম">
+          <label class="hk-inv-label" for="expDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="date" id="expDate" required>
+          </div>
+          <label class="hk-inv-label" for="expCat">খরচের খাত <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <select name="category" id="expCat" required>
+              <option value="">খাত নির্বাচন করুন</option>
+            </select>
+          </div>
+          <label class="hk-inv-label" for="expStaff">স্টাফ</label>
+          <div class="hk-inv-control">
+            <select name="staff" id="expStaff">
+              <option value="">—</option>
+            </select>
+          </div>
+          <label class="hk-inv-label" for="expAmt">পরিমাণ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.01" name="amount" id="expAmt" required placeholder="0.00">
+          </div>
+          <label class="hk-inv-label" for="expDesc">বর্ণনা</label>
+          <div class="hk-inv-control hk-inv-wide">
+            <input name="description" id="expDesc" placeholder="বর্ণনা লিখুন">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('expForm');
+const msg = document.getElementById('hkMsg');
+document.getElementById('expDate').value = HKPage.localDateStr
+  ? HKPage.localDateStr()
+  : new Date().toISOString().slice(0, 10);
+
+async function loadSelects() {
+  const [cats, staff] = await Promise.all([
+    HK.get('expense-categories/?page_size=500&status=active'),
+    HK.get('staff/?page_size=500'),
+  ]);
+  const catEl = document.getElementById('expCat');
+  catEl.innerHTML = '<option value="">খাত নির্বাচন করুন</option>';
+  (cats.results || cats).forEach((c) => {
+    catEl.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+  });
+  const staffEl = document.getElementById('expStaff');
+  (staff.results || staff).forEach((s) => {
+    staffEl.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+  });
+  const pre = new URLSearchParams(location.search).get('category');
+  if (pre) catEl.value = pre;
+}
+
+async function loadEdit() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) return;
+  const s = await HK.get(`expenses/${id}/`);
+  document.getElementById('editId').value = s.id;
+  form.elements.date.value = s.date;
+  form.elements.category.value = s.category;
+  form.elements.staff.value = s.staff || '';
+  form.elements.amount.value = s.amount;
+  form.elements.description.value = s.description || '';
+}
+
+loadSelects()
+  .then(loadEdit)
+  .catch((e) => HKPage.msg(msg, e.message, false));
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = HKPage.formData(form);
+  const id = body.id;
+  delete body.id;
+  body.amount = Number(body.amount);
+  if (!body.staff) delete body.staff;
+  else body.staff = Number(body.staff);
+  body.category = Number(body.category);
+  try {
+    if (id) await HK.put(`expenses/${id}/`, body);
+    else await HK.post('expenses/', body);
+    HKPage.msg(msg, 'খরচ সংরক্ষণ হয়েছে!', true);
+    if (!id) {
+      form.reset();
+      document.getElementById('expDate').value = HKPage.localDateStr
+        ? HKPage.localDateStr()
+        : new Date().toISOString().slice(0, 10);
+    }
+    document.getElementById('editId').value = '';
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#expForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল খরচ এন্ট্রি',
+  toggleLabel: 'সকল খরচ এন্ট্রি',
+  apiPath: 'expenses/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'category_name', label: 'খাত' },
+    { key: 'amount', label: 'টাকা', render: (r) => Number(r.amount).toFixed(2) },
+    { key: 'description', label: 'বর্ণনা' },
+  ],
+  filters: {
+    dates: true,
+    category: { api: 'expense-categories/?status=active', param: 'category' },
+  },
+  print: true,
+  export: true,
+  exportFileName: 'expenses',
+  bindSubmit: false,
+  onEdit: (id) => { window.location.href = `/expenses/entry/?id=${id}`; },
+  summary: {
+    api: 'expenses/report_summary/',
+    fields: [
+      { id: 'count', label: 'মোট এন্ট্রি', key: 'count', format: 'number' },
+      { id: 'total', label: 'মোট খরচ', key: 'total_expense', format: 'money' },
+    ],
+  },
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,369 @@
+{% extends 'web/base.html' %}
+{% block title %}মেনু সেটআপ{% endblock %}
+{% block main_pad %}p-0 lg:p-4 lg:pb-28{% endblock %}
+{% block content %}
+<div class="hk-dash-shell hk-modules-page w-full max-w-none">
+
+  <div id="moduleMsg" class="hk-mod-msg mx-4 mt-3 hidden rounded-xl border p-3 sm:mx-0 sm:mt-0 sm:mb-4 sm:p-4 lg:mx-0" role="status"></div>
+
+  {# Header + quick presets #}
+  <section class="hk-mod-hero mb-0 border-b border-border bg-card text-card-foreground lg:mb-6 lg:overflow-hidden lg:rounded-xl lg:border lg:shadow-card" id="presetSection">
+    <div class="hk-mod-hero-head flex flex-col gap-3 border-b border-border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4 lg:p-5">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:h-11 sm:w-11">
+          <i data-lucide="layout-grid" class="h-5 w-5"></i>
+        </span>
+        <div class="min-w-0 flex-1">
+          <h1 class="text-base font-semibold tracking-tight text-foreground sm:text-lg lg:text-xl">মেনু সেটআপ</h1>
+          <p class="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+            প্রয়োজনীয় মডিউল বেছে নিন
+          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-1.5 sm:hidden">
+          <span class="inline-flex items-center rounded-md bg-muted px-2 py-1 text-[11px] font-semibold tabular-nums text-foreground">
+            <span id="selectedCountMobile">০</span>/<span id="totalCountMobile">০</span>
+          </span>
+        </div>
+      </div>
+      <div class="hidden w-full grid-cols-2 gap-2 sm:grid sm:w-auto sm:min-w-[15rem]">
+        <div class="rounded-lg border border-border bg-background px-3 py-2">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">নির্বাচিত</p>
+          <p class="mt-0.5 text-base font-semibold tabular-nums text-foreground" id="selectedCount">০টি</p>
+        </div>
+        <div class="rounded-lg border border-border bg-background px-3 py-2">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">মোট</p>
+          <p class="mt-0.5 text-base font-semibold tabular-nums text-foreground" id="totalCount">০টি</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="presetBody" class="px-4 py-3.5 sm:px-5 sm:py-4 lg:p-5">
+      <div class="mb-2.5 flex items-center justify-between gap-2 sm:mb-3">
+        <p class="text-sm font-medium text-foreground">দ্রুত সেটআপ</p>
+        <p class="text-xs text-muted-foreground">বেছে নিন</p>
+      </div>
+      <div id="presetRow" class="hk-mod-preset-row"></div>
+    </div>
+  </section>
+
+  {# Modules panel #}
+  <section class="hk-mod-panel bg-card text-card-foreground lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:shadow-card">
+    <div class="hk-mod-toolbar sticky top-14 z-10 border-b border-border bg-card/95 px-4 py-3 backdrop-blur sm:px-5 lg:static lg:top-auto lg:flex lg:flex-col lg:gap-3 lg:p-5 lg:backdrop-blur-none xl:flex-row xl:items-center xl:justify-between">
+      <div class="mb-2 hidden lg:mb-0 lg:block">
+        <h2 class="text-base font-semibold tracking-tight">মডিউল নির্বাচন</h2>
+        <p class="mt-1 text-sm text-muted-foreground">প্রতিটি মডিউল টগল করে চালু/বন্ধ করুন</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="relative min-w-0 flex-1 lg:max-w-xs">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"></i>
+          <input id="moduleSearch" type="search" placeholder="খুঁজুন…" enterkeyhint="search" class="h-10 w-full rounded-xl border border-input bg-background py-2 pl-9 pr-3 text-sm shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring lg:h-9 lg:rounded-md" />
+        </label>
+        <button type="button" id="btnSelectAll" class="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-input bg-background px-3 text-xs font-medium shadow-sm transition-colors active:bg-accent hover:bg-accent hover:text-accent-foreground lg:h-9 lg:rounded-md lg:text-sm">
+          সব
+        </button>
+      </div>
+    </div>
+
+    <div class="hk-mod-list-wrap px-0 py-0 sm:p-4 lg:p-5">
+      <div id="moduleGrid" class="hk-mod-grid"></div>
+      <div id="moduleEmpty" class="flex hidden flex-col items-center justify-center gap-2 px-4 py-16 text-center">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <i data-lucide="search-x" class="h-5 w-5"></i>
+        </span>
+        <p class="text-sm text-muted-foreground">কোনো মডিউল মেলেনি</p>
+      </div>
+    </div>
+  </section>
+
+  {# Sticky action bar — above bottom nav on mobile #}
+  <div class="hk-modules-sticky">
+    <div class="hk-modules-sticky-inner">
+      <div class="hk-mod-sticky-meta min-w-0">
+        <p class="truncate text-sm font-semibold text-foreground" id="stickySummary">মডিউল বেছে নিন</p>
+        <p class="truncate text-xs text-muted-foreground">সংরক্ষণের পর মেনু আপডেট হবে</p>
+      </div>
+      <div class="hk-mod-sticky-actions">
+        <a href="/dashboard/" class="hk-mod-btn-cancel">বাতিল</a>
+        <button type="button" id="btnSaveModules" class="hk-mod-btn-save">
+          <i data-lucide="save" class="h-4 w-4"></i>
+          <span>সংরক্ষণ</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(async () => {
+  const grid = document.getElementById('moduleGrid');
+  const emptyEl = document.getElementById('moduleEmpty');
+  const presetRow = document.getElementById('presetRow');
+  const msg = document.getElementById('moduleMsg');
+  const selectedCount = document.getElementById('selectedCount');
+  const totalCount = document.getElementById('totalCount');
+  const selectedCountMobile = document.getElementById('selectedCountMobile');
+  const totalCountMobile = document.getElementById('totalCountMobile');
+  const stickySummary = document.getElementById('stickySummary');
+  const btnSaveModules = document.getElementById('btnSaveModules');
+  const btnSelectAll = document.getElementById('btnSelectAll');
+  const searchInput = document.getElementById('moduleSearch');
+
+  let selected = new Set();
+  let allModules = [];
+  let presets = [];
+  let activePresetKey = '';
+  let searchQ = '';
+
+  const bnDigits = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' };
+  const toBn = (n) => String(n).replace(/\d/g, (d) => bnDigits[d]);
+
+  function updateSelectedCount() {
+    const count = selected.size;
+    const total = allModules.length;
+    if (selectedCount) selectedCount.textContent = `${toBn(count)}টি`;
+    if (totalCount) totalCount.textContent = `${toBn(total)}টি`;
+    if (selectedCountMobile) selectedCountMobile.textContent = toBn(count);
+    if (totalCountMobile) totalCountMobile.textContent = toBn(total);
+    stickySummary.textContent = count
+      ? `${toBn(count)}টি মডিউল নির্বাচিত`
+      : 'অন্তত একটি মডিউল বেছে নিন';
+    btnSelectAll.textContent = count === total && total ? 'বাতিল' : 'সব';
+  }
+
+  function showMessage(text, isError = false) {
+    msg.classList.remove('hidden');
+    msg.className = `hk-mod-msg mx-4 mt-3 rounded-xl border p-3 sm:mx-0 sm:mt-0 sm:mb-4 sm:p-4 lg:mx-0 ${
+      isError
+        ? 'border-destructive/30 bg-destructive/10 text-destructive'
+        : 'border-border bg-card text-foreground shadow-card'
+    }`;
+    msg.innerHTML = `
+      <div class="flex items-start gap-2.5">
+        <i data-lucide="${isError ? 'alert-circle' : 'check-circle-2'}" class="mt-0.5 h-4 w-4 shrink-0 ${isError ? '' : 'text-primary'}"></i>
+        <span class="text-sm font-medium leading-relaxed">${text}</span>
+      </div>
+    `;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function syncActivePreset() {
+    const keys = [...selected].sort().join(',');
+    activePresetKey = '';
+    for (const p of presets) {
+      const pKeys = (p.modules || [])
+        .filter((k) => allModules.some((m) => m.key === k))
+        .sort()
+        .join(',');
+      if (pKeys === keys) {
+        activePresetKey = p.key;
+        break;
+      }
+    }
+    presetRow.querySelectorAll('[data-preset-key]').forEach((el) => {
+      const on = el.getAttribute('data-preset-key') === activePresetKey;
+      el.classList.toggle('is-active', on);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function applyPreset(p, announce = true) {
+    selected = new Set(
+      (p.modules || []).filter((k) => allModules.some((m) => m.key === k))
+    );
+    activePresetKey = p.key;
+    render();
+    updateSelectedCount();
+    syncActivePreset();
+    if (announce) {
+      showMessage(`“${p.label}” প্রিসেট নির্বাচন করা হয়েছে — সংরক্ষণ করুন`);
+      setTimeout(() => msg.classList.add('hidden'), 2500);
+    }
+  }
+
+  function renderPresets() {
+    const presetBody = document.getElementById('presetBody');
+    if (!presets.length) {
+      if (presetBody) presetBody.hidden = true;
+      return;
+    }
+    if (presetBody) presetBody.hidden = false;
+    const blurb = {
+      retail_shop: 'বিক্রয়, ক্রয়, স্টক',
+      installment_shop: 'কিস্তি + বিক্রয়',
+      full: 'সব মডিউল',
+    };
+    presetRow.innerHTML = presets.map((p) => {
+      const n = (p.modules || []).filter((k) => !['billing', 'settings'].includes(k)).length;
+      return `
+      <button type="button" data-preset-key="${p.key}" aria-pressed="false" class="hk-mod-preset">
+        <span class="hk-mod-preset-ico">
+          <i data-lucide="${p.icon || 'package'}" class="h-5 w-5"></i>
+        </span>
+        <span class="hk-mod-preset-text">
+          <span class="hk-mod-preset-title">${p.label}</span>
+          <span class="hk-mod-preset-desc">${blurb[p.key] || 'প্রিসেট'} · ${toBn(n)}টি</span>
+        </span>
+        <span class="hk-mod-preset-check" aria-hidden="true">
+          <i data-lucide="check" class="h-3 w-3"></i>
+        </span>
+      </button>`;
+    }).join('');
+
+    presetRow.querySelectorAll('[data-preset-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = presets.find((x) => x.key === btn.getAttribute('data-preset-key'));
+        if (p) applyPreset(p);
+      });
+    });
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function filteredModules() {
+    const q = searchQ.trim().toLowerCase();
+    if (!q) return allModules;
+    return allModules.filter((m) =>
+      (m.label || '').toLowerCase().includes(q) ||
+      (m.description || '').toLowerCase().includes(q) ||
+      (m.key || '').toLowerCase().includes(q)
+    );
+  }
+
+  function render() {
+    const list = filteredModules();
+    emptyEl.classList.toggle('hidden', list.length > 0);
+    grid.classList.toggle('hidden', !list.length);
+
+    grid.innerHTML = list.map((mod) => {
+      const on = selected.has(mod.key);
+      return `
+        <button type="button" data-mod-key="${mod.key}" aria-pressed="${on ? 'true' : 'false'}"
+          class="hk-mod-card${on ? ' is-on' : ''}">
+          <span class="hk-mod-card-ico">
+            <i data-lucide="${mod.icon || 'box'}" class="h-5 w-5"></i>
+          </span>
+          <span class="hk-mod-card-body">
+            <span class="hk-mod-card-title">${mod.label}</span>
+            <span class="hk-mod-card-desc">${mod.description || ''}</span>
+          </span>
+          <span class="hk-mod-switch${on ? ' is-on' : ''}" aria-hidden="true"><span class="hk-mod-switch-knob"></span></span>
+        </button>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-mod-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-mod-key');
+        if (selected.has(key)) selected.delete(key);
+        else selected.add(key);
+        render();
+        updateSelectedCount();
+        syncActivePreset();
+      });
+    });
+
+    if (window.lucide) lucide.createIcons();
+    syncActivePreset();
+  }
+
+  try {
+    const data = await HK.get('shop-modules/');
+
+    if (!data.subscription_active) {
+      showMessage('সাবস্ক্রিপশন সক্রিয় নেই। মডিউল সেটআপ করতে আগে সাবস্ক্রিপশন নিন।', true);
+      btnSaveModules.disabled = true;
+      setTimeout(() => { window.location.replace('/subscriptions/'); }, 2000);
+      return;
+    }
+
+    allModules = (data.available_modules || []).filter((m) => !['billing', 'settings'].includes(m.key));
+    presets = data.presets || [];
+
+    (data.enabled_modules || []).forEach((k) => {
+      if (allModules.some((m) => m.key === k)) selected.add(k);
+    });
+
+    if (!selected.size && presets.length) {
+      (presets[0].modules || []).forEach((k) => {
+        if (allModules.some((m) => m.key === k)) selected.add(k);
+      });
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let presetParam = urlParams.get('preset');
+    if (presetParam === 'general') presetParam = 'retail_shop';
+    if (presetParam && presets.length) {
+      const matchingPreset = presets.find((p) =>
+        p.key === presetParam ||
+        (p.label || '').toLowerCase().includes(String(presetParam).toLowerCase())
+      );
+      if (matchingPreset) applyPreset(matchingPreset, true);
+    }
+
+    renderPresets();
+    render();
+    updateSelectedCount();
+  } catch (e) {
+    console.error('Module load error:', e);
+    showMessage(e.message || 'মডিউল লোড করতে সমস্যা হয়েছে। পেজ রিফ্রেশ করুন।', true);
+    btnSaveModules.disabled = true;
+  }
+
+  btnSelectAll.addEventListener('click', () => {
+    if (selected.size === allModules.length) selected.clear();
+    else allModules.forEach((m) => selected.add(m.key));
+    render();
+    updateSelectedCount();
+    syncActivePreset();
+  });
+
+  searchInput.addEventListener('input', () => {
+    searchQ = searchInput.value || '';
+    render();
+  });
+
+  btnSaveModules.addEventListener('click', async () => {
+    msg.classList.add('hidden');
+
+    const modules = [...selected, 'billing', 'settings'];
+    const businessModules = modules.filter((k) => !['billing', 'settings'].includes(k));
+
+    if (businessModules.length < 1) {
+      showMessage('অন্তত একটি মডিউল বেছে নিন।', true);
+      return;
+    }
+
+    btnSaveModules.disabled = true;
+    const originalText = btnSaveModules.innerHTML;
+    btnSaveModules.innerHTML = '<i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i><span>…</span>';
+    if (window.lucide) lucide.createIcons();
+
+    try {
+      await HK.patch('shop-modules/', { modules });
+
+      if (window.HKPage?.toast) {
+        HKPage.toast(`${businessModules.length}টি মডিউল সংরক্ষণ হয়েছে`, true);
+      }
+      showMessage(`সফল! ${toBn(businessModules.length)}টি মডিউল মেনুতে দেখাবে। ড্যাশবোর্ডে নিয়ে যাচ্ছি…`);
+      setTimeout(() => { window.location.href = '/dashboard/'; }, 1200);
+    } catch (ex) {
+      console.error('Module save error:', ex);
+      let errorMsg = ex.message || 'সংরক্ষণ ব্যর্থ';
+      if (errorMsg.includes('permission')) {
+        errorMsg = 'অনুমতি নেই। আপনার দোকানের সদস্য কিনা নিশ্চিত করুন।';
+      } else if (errorMsg.includes('subscription')) {
+        errorMsg = 'সাবস্ক্রিপশন সক্রিয় নেই। আগে সাবস্ক্রাইব করুন।';
+      }
+      showMessage(errorMsg, true);
+      btnSaveModules.disabled = false;
+      btnSaveModules.innerHTML = originalText;
+      if (window.lucide) lucide.createIcons();
+    }
+  });
+
+  if (window.lucide) lucide.createIcons();
+})();
+</script>
+{% endblock %}

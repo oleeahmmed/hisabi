@@ -1,0 +1,148 @@
+{% extends 'web/base.html' %}
+{% block title %}কিস্তি ব্যবস্থাপনা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-inst-manage hk-page-inst-list">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="settings" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">কিস্তি ব্যবস্থাপনা</h1>
+        <p class="hk-inv-hero-sub">অপরিশোধিত কিস্তির ক্রেতা — টাকা গ্রহণ ও বিস্তারিত দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="dueBanner">মোট পাওনা: — টাকা</div>
+
+  <div id="hkCard" class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">কিস্তি ব্যবস্থাপনা</span>
+        <p class="hk-form-subtitle">নতুন বিক্রয় যোগ করুন বা সকল কিস্তি দেখুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/installments/sale/" class="hk-btn hk-btn-blue hk-btn-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          নতুন বিক্রয়
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <p class="hk-form-hint" style="margin:0">
+        উপরের <strong>সকল কিস্তি</strong> বাটনে চাপলে তালিকা, সার্চ, ফিল্টার ও এক্সপোর্ট খুলবে।
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function refreshBanner(tbl) {
+  try {
+    const q = new URLSearchParams({ ...(tbl?.state?.queryParams || {}) });
+    if (tbl?.state?.search) q.set('search', tbl.state.search);
+    const d = await HK.get(`installment-contracts/due_summary/?${q}`);
+    document.getElementById('dueBanner').textContent =
+      `মোট পাওনা: ${Number(d.total_due || 0).toFixed(2)} টাকা`;
+  } catch (_) {}
+}
+
+const cols = [
+  {
+    key: 'customer_name',
+    label: 'ক্রেতা',
+    render: (r) => {
+      const name = `${r.customer_name || '—'} ${r.member_no || ''}`.trim();
+      const addr = r.customer_address
+        ? `<span class="hk-dt-sub">${HKPage._escHtml(r.customer_address)}</span>`
+        : '';
+      return `<div class="hk-inst-cust-cell"><strong>${HKPage._escHtml(name)}</strong>${addr}</div>`;
+    },
+  },
+  { key: 'area_name', label: 'এলাকা', render: (r) => r.area_name || '—' },
+  {
+    key: 'customer_phone',
+    label: 'মোবাইল',
+    render: (r) => (r.customer_phone
+      ? `<a href="tel:${r.customer_phone}" class="hk-link-phone">${r.customer_phone}</a>`
+      : '—'),
+  },
+  {
+    key: 'remaining_due',
+    label: 'পাওনা',
+    render: (r) => `<span class="hk-dt-badge hk-dt-badge-warn">${Number(r.remaining_due || 0).toFixed(2)}</span>`,
+  },
+  {
+    key: '_actions',
+    label: 'অ্যাকশন',
+    render: (r) => `<div class="hk-dt-actions hk-dt-actions--inline">
+      <button type="button" class="hk-dt-btn hk-dt-btn-collect" data-act="collect" data-id="${r.id}">টাকা গ্রহণ</button>
+      <button type="button" class="hk-dt-btn hk-dt-btn-edit" data-act="detail" data-id="${r.id}">বিস্তারিত</button>
+    </div>`,
+  },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkCard .hk-form-head-actions',
+  anchorEl: '#hkCard',
+  title: 'সকল কিস্তি',
+  toggleLabel: 'সকল কিস্তি',
+  apiPath: 'installment-contracts/',
+  columns: cols,
+  perm: 'installment_manage',
+  pageSize: 100,
+  export: true,
+  exportFileName: 'installment-due',
+  print: true,
+  bindSubmit: false,
+  queryParams: { has_due: 'true' },
+  empty: 'কোন অপরিশোধিত কিস্তি নেই।',
+  filters: {
+    area: true,
+    custom: [
+      {
+        label: 'ক্রেতা',
+        param: 'customer',
+        api: 'customers/?page_size=500',
+        mapLabel: (c) => `${c.name}${c.phone ? ` · ${c.phone}` : ''}`,
+      },
+      {
+        label: 'অবস্থা',
+        param: 'has_due',
+        options: [
+          { value: 'true', label: 'অপরিশোধিত', selected: true },
+          { value: '', label: 'সকল কিস্তি' },
+        ],
+        value: 'true',
+      },
+      {
+        label: 'স্টাফ',
+        param: 'assigned_staff',
+        api: 'staff/?page_size=200',
+      },
+    ],
+  },
+  tableOpts: { actions: false },
+  onLoaded: (rows, data) => refreshBanner(recordsPanel.table),
+  onTableMounted: (tbl, panel) => {
+    panel.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      if (btn.dataset.act === 'detail') {
+        window.location.href = `/installments/contract-report/?contract=${btn.dataset.id}`;
+      } else if (btn.dataset.act === 'collect') {
+        window.location.href = `/installments/collect/?contract=${btn.dataset.id}`;
+      }
+    });
+  },
+});
+
+refreshBanner();
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

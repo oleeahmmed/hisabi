@@ -1,0 +1,135 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল দোকান{% endblock %}
+{% block content %}
+<div class="hk-classic" id="adminShopsPage" hidden>
+{% include 'web/includes/hk_breadcrumb.html' with title='সকল দোকান' %}
+
+<div class="hk-form-box wide" id="editBox" hidden>
+  <div class="hk-form-title">দোকান সম্পাদনা</div>
+  <div class="hk-form-body">
+    <form id="shopForm">
+      <input type="hidden" name="id" id="editShopId">
+      <div class="hk-form-grid hk-g4">
+        <div class="hk-label">নাম</div>
+        <div class="hk-field"><input name="name" required></div>
+        <div class="hk-label">CID / সদস্য আইডি</div>
+        <div class="hk-field"><input name="member_id" required></div>
+        <div class="hk-label">প্রোপাইটর</div>
+        <div class="hk-field"><input name="proprietor"></div>
+        <div class="hk-label">মোবাইল</div>
+        <div class="hk-field"><input name="phone" maxlength="11"></div>
+        <div class="hk-label">মেয়াদ (paid_until)</div>
+        <div class="hk-field"><input type="date" name="paid_until"></div>
+        <div class="hk-label">স্ট্যাটাস</div>
+        <div class="hk-field" style="display:flex;gap:14px;align-items:center">
+          <label><input type="checkbox" name="is_active" value="true"> সক্রিয়</label>
+        </div>
+        <div class="hk-label">ঠিকানা</div>
+        <div class="hk-field hk-col-span-3"><textarea name="address" rows="2"></textarea></div>
+      </div>
+      <div class="hk-actions">
+        <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+</div>
+      <div id="shopMsg" class="hk-msg" style="display:none"></div>
+    </form>
+  </div>
+</div>
+
+<div class="hk-form-box wide">
+  <div class="hk-form-body">
+    <div class="hk-directory-intro">
+      <p class="hk-directory-kicker">People &amp; Teams</p>
+      <h2 class="hk-directory-title">সিস্টেমের সকল দোকান</h2>
+      <p class="hk-directory-sub">দোকান প্রোফাইল, মেয়াদ ও স্ট্যাটাস পরিচালনা করুন।</p>
+    </div>
+    <div id="shopList"></div>
+  </div>
+</div>
+</div>
+<div id="adminDenied" class="hk-classic" hidden>
+  <div class="hk-form-box wide"><div class="hk-form-body"><p class="hk-msg err">শুধুমাত্র সুপার অ্যাডমিন এই পেজ দেখতে পারবেন।</p></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const page = document.getElementById('adminShopsPage');
+  const denied = document.getElementById('adminDenied');
+  try {
+    const me = await HK.get('auth/me/');
+    if (!(me.is_staff || me.is_superuser)) { denied.hidden = false; return; }
+    page.hidden = false;
+  } catch { denied.hidden = false; return; }
+
+  const form = document.getElementById('shopForm');
+  const msg = document.getElementById('shopMsg');
+  const editBox = document.getElementById('editBox');
+
+  function startEdit(s) {
+    if (!s) return;
+    document.getElementById('editShopId').value = s.id;
+    form.elements.name.value = s.name || '';
+    form.elements.member_id.value = s.member_id || '';
+    form.elements.proprietor.value = s.proprietor || '';
+    form.elements.phone.value = s.phone || '';
+    form.elements.paid_until.value = s.paid_until || '';
+    form.elements.address.value = s.address || '';
+    form.elements.is_active.checked = !!s.is_active;
+    editBox.hidden = false;
+    editBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  const cards = HKPage.mountEntityCards('shopList', {
+    apiPath: 'admin/shops/',
+    searchParam: 'q',
+    empty: 'কোনো দোকান নেই।',
+    mapItem: (s) => ({
+      id: s.id,
+      title: s.name || '—',
+      meta: s.member_id || '',
+      subtitle: s.owner_username ? `লগইন: ${s.owner_username}` : (s.phone || '—'),
+      badge: s.is_active ? (s.paid_until ? 'সাবস্ক্রিপশন' : 'সক্রিয়') : 'বন্ধ',
+      badgeOn: !!s.is_active,
+      inactive: !s.is_active,
+      desc: [s.proprietor, s.phone, s.address].filter(Boolean).join(' · ') || 'ঠিকানা নেই',
+      cta: { key: 'edit', label: 'View Profile' },
+      actions: [{ key: 'edit', label: 'Edit', icon: 'pencil' }],
+      stats: [
+        { label: 'মেয়াদ', value: s.paid_until ? HKPage.fmtDate(s.paid_until) : 'নেই' },
+        { label: 'মোবাইল', value: s.phone || '—' },
+        { label: 'CID', value: s.member_id || '—', accent: true },
+      ],
+    }),
+    onAction: (key, id, row) => {
+      if (key === 'edit') startEdit(row);
+    },
+  });
+
+  const searchEl = document.querySelector('#shopList .hk-entity-search');
+  if (searchEl) searchEl.placeholder = 'নাম / CID / মোবাইল';
+
+  document.getElementById('btnCancelEdit').addEventListener('click', () => { editBox.hidden = true; });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('editShopId').value;
+    const body = {
+      name: form.elements.name.value.trim(),
+      member_id: form.elements.member_id.value.trim(),
+      proprietor: form.elements.proprietor.value.trim(),
+      phone: form.elements.phone.value.trim(),
+      address: form.elements.address.value.trim(),
+      paid_until: form.elements.paid_until.value || null,
+      is_active: !!form.elements.is_active.checked,
+    };
+    try {
+      await HK.patch(`admin/shops/${id}/`, body);
+      HKPage.msg(msg, 'দোকান আপডেট হয়েছে!', true);
+      editBox.hidden = true;
+      cards.reload();
+    } catch (ex) {
+      HKPage.msg(msg, ex.message, false);
+    }
+  });
+});
+</script>
+{% endblock %}

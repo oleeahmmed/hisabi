@@ -1,0 +1,108 @@
+{% extends 'web/base.html' %}
+{% block title %}ক্রেডিট অনুরোধ{% endblock %}
+{% block content %}
+<div class="hk-classic" id="adminCreditPage" hidden>
+{% include 'web/includes/hk_breadcrumb.html' with title='ক্রেডিট অনুরোধ (Accept / Reject)' %}
+
+<div class="hk-form-box wide">
+  <div class="hk-form-body">
+    <div class="hk-directory-intro" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end">
+      <div>
+        <p class="hk-directory-kicker">Credit Requests</p>
+        <h2 class="hk-directory-title">Add Credit রিকোয়েস্ট</h2>
+        <p class="hk-directory-sub">পেমেন্ট যাচাই করে Accept / Reject করুন।</p>
+      </div>
+      <select id="statusFilter" class="hk-filter-select">
+        <option value="pending">অপেক্ষমাণ</option>
+        <option value="">সব</option>
+        <option value="approved">অনুমোদিত</option>
+        <option value="rejected">প্রত্যাখ্যাত</option>
+      </select>
+    </div>
+    <div id="reqList"></div>
+  </div>
+</div>
+</div>
+<div id="adminDenied" class="hk-classic" hidden>
+  <div class="hk-form-box wide"><div class="hk-form-body"><p class="hk-msg err">শুধুমাত্র সুপার অ্যাডমিন।</p></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const page = document.getElementById('adminCreditPage');
+  const denied = document.getElementById('adminDenied');
+  try {
+    const me = await HK.get('auth/me/');
+    if (!(me.is_staff || me.is_superuser)) { denied.hidden = false; return; }
+    page.hidden = false;
+  } catch { denied.hidden = false; return; }
+
+  function money(v) {
+    return '৳' + Number(v || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
+  }
+
+  const cards = HKPage.mountEntityCards('reqList', {
+    apiPath: 'credit-requests/',
+    searchParam: 'q',
+    empty: 'কোনো অনুরোধ নেই।',
+    queryParams: { status: 'pending' },
+    mapItem: (r) => {
+      const pending = r.status === 'pending';
+      const on = r.status === 'approved';
+      const actions = pending
+        ? [
+            { key: 'approve', label: 'Accept', icon: 'check' },
+            { key: 'reject', label: 'Reject', icon: 'x', danger: true },
+          ]
+        : [];
+      return {
+        id: r.id,
+        title: r.shop_name || 'দোকান',
+        meta: r.shop_member_id || '',
+        subtitle: `${r.payment_method_display || r.payment_method} · ${HKPage.fmtDate(r.created_at)}`,
+        badge: r.status_display || r.status,
+        badgeOn: on || pending,
+        inactive: r.status === 'rejected',
+        desc: `TrxID: ${r.transaction_reference || '—'} · প্রেরক: ${r.sender_mobile || '—'}${r.admin_comment ? ' · ' + r.admin_comment : ''}`,
+        cta: pending ? { key: 'approve', label: 'Accept' } : { key: 'detail', label: 'View Profile' },
+        actions,
+        stats: [
+          { label: 'টাকা', value: money(r.amount), price: true },
+          { label: 'মাধ্যম', value: r.payment_method_display || r.payment_method || '—' },
+          { label: 'স্ট্যাটাস', value: r.status_display || r.status, accent: true },
+        ],
+      };
+    },
+    onAction: async (key, id) => {
+      if (key === 'detail') return;
+      if (key === 'approve') {
+        try {
+          const r = await HK.post(`credit-requests/${id}/approve/`, { admin_comment: 'পেমেন্ট যাচাইকৃত' });
+          HKPage.toast(r.detail || 'ক্রেডিট যোগ হয়েছে!', true);
+          cards.reload();
+        } catch (e) { HKPage.toast(e.message, false); }
+        return;
+      }
+      if (key === 'reject') {
+        const reason = prompt('প্রত্যাখ্যানের কারণ:');
+        if (!reason) return;
+        try {
+          await HK.post(`credit-requests/${id}/reject/`, { admin_comment: reason });
+          HKPage.toast('প্রত্যাখ্যান করা হয়েছে', true);
+          cards.reload();
+        } catch (e) { HKPage.toast(e.message, false); }
+      }
+    },
+  });
+
+  document.getElementById('statusFilter').addEventListener('change', () => {
+    const st = document.getElementById('statusFilter').value;
+    cards.state.queryParams = st ? { status: st } : {};
+    cards.reload();
+  });
+  const searchEl = document.querySelector('#reqList .hk-entity-search');
+  if (searchEl) searchEl.placeholder = 'দোকান / CID / TrxID';
+});
+</script>
+{% endblock %}

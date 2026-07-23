@@ -1,0 +1,188 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্য নমুনা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="gift" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">পণ্য নমুনা</h1>
+        <p class="hk-inv-hero-sub">ক্রেতাকে নমুনা পণ্য প্রদান — তালিকা ও হিসাব রাখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="sampleForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন নমুনা প্রদান</span>
+          <p class="hk-form-subtitle">ক্রেতা ও পণ্য নির্বাচন করে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="নমুনা প্রদানের তথ্য">
+          <label class="hk-inv-label" for="sampleDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="header_date" id="sampleDate" required>
+          </div>
+          <label class="hk-inv-label" for="custSelect">ক্রেতা <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <select name="header_customer" id="custSelect" required>
+              <option value="">ক্রেতা নির্বাচন</option>
+            </select>
+            <a href="/customers/new/" class="hk-btn hk-btn-blue hk-btn-sm" title="নতুন ক্রেতা">+</a>
+          </div>
+        </div>
+
+        <div class="hk-inv-block">
+          <div class="hk-inv-block-head">পণ্যের তালিকা</div>
+          <div class="hk-inv-block-body">
+            <div class="hk-line-wrap">
+              <table class="hk-line-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>পণ্য<span class="hk-req">*</span></th>
+                    <th>পরিমাণ<span class="hk-req">*</span></th>
+                    <th style="width:40px"></th>
+                  </tr>
+                </thead>
+                <tbody id="lineRowsDesk"></tbody>
+              </table>
+            </div>
+            <div class="hk-line-footer">
+              <button type="button" id="btnAddRow" class="hk-btn hk-btn-green">+ পণ্য যোগ করুন</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const msg = document.getElementById('hkMsg');
+const form = document.getElementById('sampleForm');
+let products = [];
+let customerAc = null;
+let lineFormset = null;
+document.getElementById('sampleDate').valueAsDate = new Date();
+
+const sampleCols = [
+  { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+  { key: 'product_name', label: 'পণ্য' },
+  { key: 'customer_name', label: 'ক্রেতা' },
+  { key: 'qty', label: 'পরিমাণ' },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#sampleForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'নমুনা প্রদানের তালিকা',
+  apiPath: 'product-samples/',
+  columns: sampleCols,
+  pageSize: 50,
+  perm: 'product_sample',
+  bindSubmit: false,
+  filters: { dates: true },
+  tableOpts: { actions: false, empty: 'কোন পণ্যের নমুনা প্রদান করা হয়নি।' },
+});
+
+async function init() {
+  const [cust, prod] = await Promise.all([
+    HK.get('customers/?page_size=500'),
+    HK.get('products/?page_size=500'),
+  ]);
+  products = prod.results || prod;
+  (cust.results || cust).forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    o.textContent = `${x.name}-${x.phone}`;
+    document.getElementById('custSelect').appendChild(o);
+  });
+  customerAc = HKPage.mountAutocompleteSelect(document.getElementById('custSelect'), {
+    placeholder: 'ক্রেতা খুঁজুন…',
+    sheetTitle: 'ক্রেতা নির্বাচন',
+    emptyText: 'কোনো ক্রেতা পাওয়া যায়নি',
+    picker: 'auto',
+  });
+  if (!(cust.results || cust).length) {
+    document.getElementById('custSelect').innerHTML = '<option value="">কোনো ক্রেতা নেই</option>';
+    HKPage.msg(msg, 'ক্রেতা তৈরি করুন: /customers/new/', false);
+  }
+  initLineFormset();
+  lineFormset.addRow();
+}
+
+function prodOpts(sel = '') {
+  let h = '<option value="">পণ্য নির্বাচন</option>';
+  products.forEach((p) => {
+    h += `<option value="${p.id}"${p.id == sel ? ' selected' : ''}>${p.name}</option>`;
+  });
+  return h;
+}
+
+function initLineFormset() {
+  lineFormset = HKPage.createDualLineFormset({
+    deskBody: '#lineRowsDesk',
+    tableOnly: true,
+    minRows: 1,
+    renderDesk: (n) => `
+      <td class="ln-no">${n}</td>
+      <td><select class="ln-prod" required>${prodOpts()}</select></td>
+      <td><input type="number" class="ln-qty" step="0.001" min="0" required placeholder="পরিমাণ"></td>
+      <td style="text-align:center"><button type="button" class="hk-line-remove ln-remove" aria-label="মুছুন">×</button></td>`,
+    afterAdd(row) {
+      const sel = row.deskEl.querySelector('.ln-prod');
+      if (sel) HKPage.mountLineProductAc(sel);
+    },
+  });
+}
+
+document.getElementById('btnAddRow').addEventListener('click', () => lineFormset.addRow());
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  lineFormset.prepareSubmit();
+  const date = document.getElementById('sampleDate').value;
+  const customer = document.getElementById('custSelect').value;
+  const lines = [];
+  HKPage.collectFormsetLineRoots(lineFormset).forEach((root) => {
+    const product = root.querySelector('.ln-prod').value;
+    const qty = root.querySelector('.ln-qty').value;
+    if (product && qty) lines.push({ date, customer: Number(customer), product: Number(product), qty: Number(qty) });
+  });
+  if (!lines.length) { HKPage.msg(msg, 'অন্তত একটি পণ্য দিন', false); return; }
+  try {
+    for (const body of lines) await HK.post('product-samples/', body);
+    HKPage.msg(msg, `${lines.length} টি নমুনা সংরক্ষণ হয়েছে!`, true);
+    lineFormset.clear();
+    lineFormset.addRow();
+    if (customerAc) customerAc.clear();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+if (!HK.auth.isLoggedIn()) window.location.href = '/login/';
+else init().catch((ex) => HKPage.msg(msg, ex.message, false));
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

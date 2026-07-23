@@ -1,0 +1,46 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল অগ্রিম মূল্য কালেকশন{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  <div class="hk-breadcrumb hk-classic">
+    <a href="/dashboard/"><i data-lucide="home" class="inline h-4 w-4"></i> হোম</a>
+    <span class="sep">/</span>
+    <a href="/advances/collect/">অগ্রিম মূল্য কালেকশন</a>
+    <span class="sep">/</span>
+    <span>সকল অগ্রিম মূল্য কালেকশন</span>
+  </div>
+  <div class="hk-form-box wide">
+    <div class="hk-form-body" style="padding:0">
+<div id="advTable"></div>
+    </div>
+  </div>
+
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/advances/collect/" class="hk-btn hk-btn-blue">নতুন কালেকশন</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const cols = [
+  { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+  { key: 'area_name', label: 'এলাকা', render: r => r.area_name || '—' },
+  { key: 'customer_name', label: 'কাস্টমার' },
+  { key: 'customer_phone', label: 'মোবাইল' },
+  { key: 'amount', label: 'কালেকশন', render: r => Number(r.amount).toFixed(2) },
+  { key: 'balance_after', label: 'ব্যালেন্স', render: r => Number(r.balance_after || 0).toFixed(2) },
+  { key: 'description', label: 'বর্ণনা' },
+];
+const tbl = HKPage.mountDataTable('advTable', {
+  apiPath: 'advance-transactions/',
+  columns: cols,
+  pageSize: 100,
+  queryParams: { type: 'collection' },
+  actions: false,
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  empty: 'কোন অগ্রিম মূল্য কালেকশন হয়নি',
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

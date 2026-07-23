@@ -1,0 +1,199 @@
+{% extends 'web/base.html' %}
+{% block title %}কিস্তির তারিখ{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-inst-list">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="calendar" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title" id="pageTitle">কিস্তির তারিখ</h1>
+        <p class="hk-inv-hero-sub" id="pageSub">তারিখ অনুসারে কিস্তি তালিকা — সংগ্রহ ও ফিল্টার</p>
+      </div>
+    </div>
+  </section>
+
+  <nav class="hk-inst-subnav" id="pageBreadcrumb" hidden aria-label="ব্রেডক্রাম্ব"></nav>
+  <div class="hk-inv-summary" id="dueBanner" hidden>মোট পাওনা: — টাকা</div>
+  <div class="hk-inv-summary hk-inv-summary--soft" id="contractInfo" hidden></div>
+
+  <div id="hkCard" class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text" id="cardTitle">কিস্তির তারিখ</span>
+        <p class="hk-form-subtitle">তারিখ দিয়ে কিস্তি খুঁজুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/installments/manage/" class="hk-btn hk-btn-outline hk-btn-sm">
+          <i data-lucide="arrow-left" class="h-4 w-4"></i>
+          ব্যবস্থাপনা
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <p class="hk-form-hint" style="margin:0" id="cardHint">
+        উপরের <strong>সকল কিস্তির তারিখ</strong> বাটনে চাপলে তালিকা, সার্চ, ফিল্টার ও এক্সপোর্ট খুলবে।
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const TYPE_LABEL = { monthly: 'মাসিক', weekly: 'সাপ্তাহিক', daily: 'দৈনিক' };
+const contractFromUrl = new URLSearchParams(location.search).get('contract');
+const today = new Date();
+const from = new Date(today);
+from.setDate(from.getDate() - 30);
+const rangeFrom = HKPage.localDateStr(from);
+const rangeTo = HKPage.localDateStr(today);
+
+if (contractFromUrl) {
+  document.getElementById('pageTitle').textContent = 'কিস্তির বিস্তারিত';
+  document.getElementById('pageSub').textContent = 'এই চুক্তির কিস্তি তারিখ ও বাকি দেখুন';
+  document.getElementById('cardTitle').textContent = 'কিস্তির বিস্তারিত';
+  document.getElementById('cardHint').innerHTML =
+    'উপরের <strong>কিস্তির বিস্তারিত</strong> বাটনে চাপলে এই চুক্তির কিস্তি তালিকা খুলবে।';
+  HK.get(`installment-contracts/${contractFromUrl}/`).then((c) => {
+    const phone = c.customer_phone ? ` (${c.customer_phone})` : '';
+    const info = document.getElementById('contractInfo');
+    info.hidden = false;
+    info.innerHTML =
+      `<strong>${HKPage._escHtml(c.customer_name || '—')}${HKPage._escHtml(phone)}</strong>` +
+      ` · রশিদ: ${HKPage._escHtml(String(c.receipt_no || c.id))} · মোট কিস্তি: ${c.installment_count || c.schedule?.installment_count || 0}`;
+    const banner = document.getElementById('dueBanner');
+    banner.hidden = false;
+    banner.textContent = `মোট পাওনা: ${Number(c.remaining_due || 0).toFixed(2)} টাকা`;
+    const custLink = c.customer
+      ? `/installments/customer-report/?customer=${c.customer}`
+      : '/installments/manage/';
+    const bc = document.getElementById('pageBreadcrumb');
+    bc.hidden = false;
+    bc.innerHTML = `
+      <a href="/installments/manage/">কিস্তি ব্যবস্থাপনা</a><span>/</span>
+      <a href="${custLink}">ক্রেতা রিপোর্ট</a><span>/</span>
+      <span>বিস্তারিত</span>`;
+  }).catch(() => {});
+}
+
+const cols = [
+  { key: 'receipt_no', label: 'রশিদ', render: (r) => r.receipt_no || '—' },
+  {
+    key: 'customer_name',
+    label: 'ক্রেতা',
+    render: (r) => {
+      const name = HKPage._escHtml(r.customer_name || '—');
+      const addr = r.customer_address
+        ? `<span class="hk-dt-sub">${HKPage._escHtml(r.customer_address)}</span>`
+        : '';
+      return `<div class="hk-inst-cust-cell"><strong>${name}</strong>${addr}</div>`;
+    },
+  },
+  {
+    key: 'customer_phone',
+    label: 'মোবাইল',
+    render: (r) => (r.customer_phone
+      ? `<a href="tel:${r.customer_phone}" class="hk-link-phone">${r.customer_phone}</a>`
+      : '—'),
+  },
+  { key: 'guarantor_info', label: 'জামানতকারী', render: (r) => r.guarantor_info || '—' },
+  { key: 'due_amount', label: 'কিস্তি', render: (r) => Number(r.due_amount).toFixed(2) },
+  { key: 'due_date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.due_date) },
+  {
+    key: 'installment_type',
+    label: 'ধরন',
+    render: (r) => TYPE_LABEL[r.installment_type] || r.installment_type || '—',
+  },
+  {
+    key: 'last_paid_date',
+    label: 'সর্বশেষ গ্রহণ',
+    render: (r) => (r.last_paid_date ? HKPage.fmtDate(r.last_paid_date) : '—'),
+  },
+  {
+    key: 'remaining',
+    label: 'বাকি',
+    render: (r) => {
+      const rem = Number(r.remaining ?? Math.max(Number(r.due_amount) - Number(r.paid_amount || 0), 0));
+      return `<span class="hk-dt-badge hk-dt-badge-warn">${rem.toFixed(2)}</span>`;
+    },
+  },
+  {
+    key: '_collect',
+    label: 'অ্যাকশন',
+    render: (r) => {
+      const rem = Number(r.remaining ?? Math.max(Number(r.due_amount) - Number(r.paid_amount || 0), 0));
+      if (rem <= 0) return '—';
+      return `<div class="hk-dt-actions hk-dt-actions--inline">
+        <button type="button" class="hk-dt-btn hk-dt-btn-collect" data-collect-contract="${r.contract}">টাকা গ্রহণ</button>
+      </div>`;
+    },
+  },
+];
+
+const panelTitle = contractFromUrl ? 'কিস্তির বিস্তারিত' : 'সকল কিস্তির তারিখ';
+const filterOpts = contractFromUrl
+  ? {}
+  : {
+      dates: { from: rangeFrom, to: rangeTo },
+      area: true,
+      custom: [
+        {
+          label: 'ধরন',
+          param: 'installment_type',
+          options: [
+            { value: '', label: 'সকল ধরন' },
+            { value: 'monthly', label: 'মাসিক' },
+            { value: 'weekly', label: 'সাপ্তাহিক' },
+            { value: 'daily', label: 'দৈনিক' },
+          ],
+        },
+        { label: 'স্টাফ', param: 'staff', api: 'staff/?page_size=200' },
+      ],
+    };
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkCard .hk-form-head-actions',
+  anchorEl: '#hkCard',
+  title: panelTitle,
+  toggleLabel: panelTitle,
+  apiPath: 'installment-payments/',
+  columns: cols,
+  perm: 'installment',
+  pageSize: 100,
+  export: true,
+  exportFileName: 'installment-due-dates',
+  print: true,
+  bindSubmit: false,
+  startOpen: !!contractFromUrl,
+  queryParams: contractFromUrl
+    ? { contract: contractFromUrl }
+    : { date_from: rangeFrom, date_to: rangeTo },
+  empty: 'কোন কিস্তির তথ্য পাওয়া যায়নি',
+  filters: filterOpts,
+  tableOpts: { actions: false },
+  totalRow: {
+    id: 'dueTotalRow',
+    label: 'সর্বমোট কিস্তি',
+    onLoaded: (rows) => {
+      const el = document.getElementById('dueTotalRow');
+      if (!el) return;
+      const sum = (rows || []).reduce((s, r) => s + Number(r.due_amount || 0), 0);
+      el.textContent = `সর্বমোট কিস্তি: ${sum.toFixed(2)}`;
+    },
+  },
+  onTableMounted: (tbl, panel) => {
+    panel.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-collect-contract]');
+      if (!btn) return;
+      window.location.href = `/installments/collect/?contract=${btn.dataset.collectContract}`;
+    });
+  },
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends 'web/base.html' %}
+{% block title %}ঋণ ব্যবস্থাপনা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="clipboard-list" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ঋণ ব্যবস্থাপনা</h1>
+        <p class="hk-inv-hero-sub">ঋণদাতা ও ঋণ গ্রহণের বিস্তারিত হিসাব দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="totalLoan">সর্বমোট বর্তমান ঋণঃ — টাকা</div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">সকল ঋণ তালিকা</span>
+        <p class="hk-form-subtitle">সার্চ, তারিখ ফিল্টার ও এক্সপোর্ট করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/loans/lender/" class="hk-btn hk-btn-outline hk-btn-sm">
+          <i data-lucide="user-plus" class="h-4 w-4"></i>
+          ঋণদাতা
+        </a>
+        <a href="/loans/receive/" class="hk-btn hk-btn-blue hk-btn-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          নতুন ঋণ
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" class="hk-filter-input hk-filter-date" data-fr="date_from" id="loanDateFrom" title="শুরুর তারিখ">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" class="hk-filter-input hk-filter-date" data-fr="date_to" id="loanDateTo" title="শেষ তারিখ">
+            </div>
+          </div>
+          <div class="hk-filter-actions hk-dt-filters-btns">
+            <button type="button" class="hk-btn hk-btn-filter hk-btn-sm" id="btnLoanFilter">
+              <i data-lucide="sliders-horizontal"></i><span>ফিল্টার করুন</span>
+            </button>
+            <button type="button" class="hk-btn hk-btn-print hk-btn-sm" onclick="window.print()">
+              <i data-lucide="printer"></i><span>প্রিন্ট</span>
+            </button>
+            <button type="button" class="hk-btn hk-btn-export hk-btn-sm" id="btnLoanExport" title="এক্সপোর্ট">
+              <i data-lucide="download"></i><span>এক্সপোর্ট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="loanTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function money(v) {
+  return Number(v || 0).toFixed(2);
+}
+
+function refreshTotal() {
+  HK.get('lenders/total_summary/').then((d) => {
+    document.getElementById('totalLoan').textContent =
+      `সর্বমোট বর্তমান ঋণঃ ${Number(d.total_loan || 0).toFixed(0)} টাকা`;
+  }).catch(() => {});
+}
+refreshTotal();
+
+const range = HKPage._defaultDateRange
+  ? HKPage._defaultDateRange(true)
+  : (() => {
+      const t = new Date();
+      const from = new Date(t.getFullYear(), t.getMonth(), 1);
+      const pad = (n) => String(n).padStart(2, '0');
+      const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      return { from: fmt(from), to: fmt(t) };
+    })();
+
+document.getElementById('loanDateFrom').value = range.from;
+document.getElementById('loanDateTo').value = range.to;
+
+const cols = [
+  { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+  {
+    key: 'lender_name',
+    label: 'ঋণদাতা',
+    render: (r) => `<strong>${HKPage._escHtml(r.lender_name || '—')}</strong>`,
+  },
+  {
+    key: 'lender_phone',
+    label: 'মোবাইল',
+    render: (r) => (r.lender_phone
+      ? `<a href="tel:${r.lender_phone}" class="hk-link-phone">${r.lender_phone}</a>`
+      : '—'),
+  },
+  {
+    key: 'amount',
+    label: 'পরিমাণ',
+    render: (r) => `<span class="hk-dt-badge hk-dt-badge-warn">${money(r.amount)}</span>`,
+  },
+  { key: 'balance_after', label: 'ব্যালেন্স', render: (r) => money(r.balance_after) },
+  { key: 'description', label: 'বর্ণনা', render: (r) => r.description || '—' },
+];
+
+const tbl = HKPage.mountDataTable('loanTable', {
+  apiPath: 'loans-received/',
+  columns: cols,
+  pageSize: 25,
+  perm: 'loan_manage',
+  actions: false,
+  empty: 'আপনি কোনো ঋণ গ্রহণ করেননি।',
+  searchAlwaysVisible: true,
+  filtersInline: true,
+  filtersEl: '#hkListFilters',
+  queryParams: { date_from: range.from, date_to: range.to },
+});
+
+function applyLoanFilters() {
+  const from = document.getElementById('loanDateFrom').value;
+  const to = document.getElementById('loanDateTo').value;
+  tbl.state.queryParams = {
+    ...(tbl.state.queryParams || {}),
+    date_from: from || '',
+    date_to: to || '',
+  };
+  tbl.state.page = 1;
+  tbl.reload();
+}
+
+document.getElementById('btnLoanFilter').addEventListener('click', applyLoanFilters);
+
+document.getElementById('btnLoanExport').addEventListener('click', async () => {
+  await HKPage.exportRecords('csv', {
+    apiPath: 'loans-received/',
+    columns: cols,
+    title: 'সকল ঋণ',
+    fileName: 'loan-manage',
+    queryParams: tbl.state.queryParams || {},
+  });
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

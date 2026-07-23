@@ -1,0 +1,16 @@
+{% extends 'web/base.html' %}
+{% block title %}বিল পেমেন্ট{% endblock %}
+{% block content %}
+<div class="hk-classic">
+{% include 'web/includes/hk_breadcrumb.html' with title='বিল পেমেন্ট' %}
+<div class="hk-form-box wide">
+  <div class="hk-form-body" style="text-align:center;padding:28px">
+    <p>বিল এখন <strong>ক্রেডিট ওয়ালেট</strong> দিয়ে চলে।</p>
+    <a href="/subscriptions/?tab=credit" class="hk-btn hk-btn-green" style="margin-top:12px">Add Credit করুন</a>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>location.replace('/subscriptions/?tab=credit');</script>
+{% endblock %}

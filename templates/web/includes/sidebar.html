@@ -1,0 +1,239 @@
+    <aside id="sidebar" class="sidebar-panel fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-border bg-background transition-all duration-300 ease-in-out lg:static lg:shrink-0 -translate-x-full lg:translate-x-0" data-collapsed="false">
+      <div class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+        <a href="/dashboard/" class="flex min-w-0 flex-1 items-center gap-2.5">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <i data-lucide="book-open" class="h-[18px] w-[18px]"></i>
+          </span>
+          <span class="sidebar-text min-w-0 truncate text-base font-bold tracking-tight text-foreground" data-brand-name>দোকান</span>
+        </a>
+        <button type="button" id="btn-sidebar-close" class="js-sidebar-close shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-accent lg:hidden" aria-label="মেনু বন্ধ">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div class="border-b border-border px-3 py-3">
+        <a href="/settings/profile/" data-nav="user_profile" class="sidebar-text group flex items-center gap-2.5 rounded-xl border border-border p-2.5 transition-colors hover:bg-accent">
+          <span id="sidebar-user-avatar" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">HK</span>
+          <div class="min-w-0 flex-1">
+            <p id="sidebar-user-name" class="truncate text-sm font-semibold leading-tight text-foreground">ব্যবহারকারী</p>
+            <p class="text-[11px] leading-tight text-muted-foreground group-hover:text-foreground">প্রোফাইল সম্পাদনা</p>
+          </div>
+          <i data-lucide="chevron-right" class="sidebar-text h-4 w-4 shrink-0 text-muted-foreground"></i>
+        </a>
+        <p id="sidebar-shop-name" class="sidebar-text mt-2 truncate px-1 text-xs text-muted-foreground">দোকান</p>
+        <p id="sidebar-member-id" class="sidebar-text truncate px-1 text-[11px] text-muted-foreground">সদস্য আইডি</p>
+      </div>
+
+      <nav id="sidebar-nav" class="scrollbar-thin flex-1 overflow-y-auto px-2 py-2 text-[13px]">
+        <ul class="space-y-0.5">
+          <li class="hk-nav-always">
+            <a data-nav="dashboard" href="/dashboard/" class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-muted-foreground hover:bg-accent">
+              <i data-lucide="layout-dashboard" class="h-4 w-4"></i>
+              <span class="sidebar-text">ড্যাশবোর্ড</span>
+            </a>
+          </li>
+
+          <li id="nav-super-admin" style="display:none">
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-super" data-nav-parent="super_admin" aria-expanded="false">
+              <i data-lucide="shield" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">সুপার অ্যাডমিন <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-super" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="admin_subscriptions" data-nav-parent="super_admin" class="nav-sub-link" href="/dashboard/subscriptions/"><i data-lucide="credit-card" class="nav-sub-icon"></i><span>সাবস্ক্রিপশন প্ল্যান</span></a></li>
+              <li><a data-nav="admin_credits" data-nav-parent="super_admin" class="nav-sub-link" href="/dashboard/credits/"><i data-lucide="wallet" class="nav-sub-icon"></i><span>ক্রেডিট অনুরোধ</span></a></li>
+              <li><a data-nav="admin_service_requests" data-nav-parent="super_admin" class="nav-sub-link" href="/dashboard/service-requests/"><i data-lucide="headphones" class="nav-sub-icon"></i><span>সার্ভিস অনুরোধ</span></a></li>
+              <li><a data-nav="project_setup" data-nav-parent="super_admin" class="nav-sub-link" href="/dashboard/project-setup/"><i data-lucide="settings-2" class="nav-sub-icon"></i><span>প্রজেক্ট সেটআপ</span></a></li>
+              <li><a data-nav="admin_system_users" data-nav-parent="super_admin" class="nav-sub-link" href="/dashboard/users/"><i data-lucide="users" class="nav-sub-icon"></i><span>সিস্টেম ইউজার</span></a></li>
+              <li><a data-nav="admin_shops" data-nav-parent="super_admin" class="nav-sub-link" href="/dashboard/shops/"><i data-lucide="store" class="nav-sub-icon"></i><span>সকল দোকান</span></a></li>
+            </ul>
+          </li>
+
+          <li class="hk-nav-always">
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-home" data-nav-parent="home" aria-expanded="false">
+              <i data-lucide="home" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">হোম ও সেটিংস <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-home" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="service_request" data-nav-parent="home" class="nav-sub-link" href="/service-request/"><i data-lucide="headphones" class="nav-sub-icon"></i><span>সার্ভিস অনুরোধ</span></a></li>
+              <li><a data-nav="store_setup" data-nav-parent="home" class="nav-sub-link" href="/settings/store/"><i data-lucide="store" class="nav-sub-icon"></i><span>দোকান সেটআপ</span></a></li>
+              <li><a data-nav="modules_setup" data-nav-parent="home" class="nav-sub-link" href="/settings/modules/"><i data-lucide="layout-grid" class="nav-sub-icon"></i><span>মেনু সেটআপ</span></a></li>
+              <li><a data-nav="user_profile" data-nav-parent="home" class="nav-sub-link" href="/settings/profile/"><i data-lucide="user-cog" class="nav-sub-icon"></i><span>প্রোফাইল</span></a></li>
+              <li><a data-nav="subscriptions" data-nav-parent="home" class="nav-sub-link" href="/subscriptions/"><i data-lucide="credit-card" class="nav-sub-icon"></i><span>ক্রেডিট / বিল</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-staff" data-nav-parent="task_mgmt" aria-expanded="false">
+              <i data-lucide="users-round" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">স্টাফ <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-staff" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="staff_designation" data-nav-parent="task_mgmt" class="nav-sub-link" href="/staff/designations/"><i data-lucide="badge" class="nav-sub-icon"></i><span>পদবি তৈরি</span></a></li>
+              <li><a data-nav="staff_form" data-nav-parent="task_mgmt" class="nav-sub-link" href="/staff/new/"><i data-lucide="user-plus" class="nav-sub-icon"></i><span>স্টাফ তৈরি</span></a></li>
+              <li><a data-nav="staff_permissions" data-nav-parent="task_mgmt" class="nav-sub-link" href="/staff/permissions/"><i data-lucide="shield-check" class="nav-sub-icon"></i><span>কাজের অনুমতি</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-stock" data-nav-parent="stock" aria-expanded="false">
+              <i data-lucide="package" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">পণ্য মজুদ <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-stock" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="area_form" data-nav-parent="stock" class="nav-sub-link" href="/inventory/areas/"><i data-lucide="map-pin" class="nav-sub-icon"></i><span>এলাকা</span></a></li>
+              <li><a data-nav="unit_form" data-nav-parent="stock" class="nav-sub-link" href="/inventory/units/"><i data-lucide="ruler" class="nav-sub-icon"></i><span>ইউনিট</span></a></li>
+              <li><a data-nav="batch_form" data-nav-parent="stock" class="nav-sub-link" href="/inventory/batches/"><i data-lucide="layers" class="nav-sub-icon"></i><span>ব্যাচ</span></a></li>
+              <li><a data-nav="category_form" data-nav-parent="stock" class="nav-sub-link" href="/inventory/categories/"><i data-lucide="folder-tree" class="nav-sub-icon"></i><span>ক্যাটাগরি</span></a></li>
+              <li><a data-nav="vat_form" data-nav-parent="stock" class="nav-sub-link" href="/inventory/vat-profiles/"><i data-lucide="percent" class="nav-sub-icon"></i><span>ভ্যাট</span></a></li>
+              <li><a data-nav="product_form" data-nav-parent="stock" class="nav-sub-link" href="/products/new/"><i data-lucide="package-plus" class="nav-sub-icon"></i><span>পণ্য</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-purchase" data-nav-parent="purchase" aria-expanded="false">
+              <i data-lucide="truck" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">ক্রয় <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-purchase" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="supplier_form" data-nav-parent="purchase" class="nav-sub-link" href="/suppliers/new/"><i data-lucide="user-plus" class="nav-sub-icon"></i><span>সরবরাহকারী</span></a></li>
+              <li><a data-nav="purchase_form" data-nav-parent="purchase" class="nav-sub-link" href="/purchases/new/"><i data-lucide="shopping-bag" class="nav-sub-icon"></i><span>পণ্য ক্রয়</span></a></li>
+              <li><a data-nav="purchase_due" data-nav-parent="purchase" class="nav-sub-link" href="/purchases/due/"><i data-lucide="alert-circle" class="nav-sub-icon"></i><span>বাকি ক্রয়</span></a></li>
+              <li><a data-nav="purchase_returns" data-nav-parent="purchase" class="nav-sub-link" href="/purchases/returns/"><i data-lucide="undo-2" class="nav-sub-icon"></i><span>ক্রয় ফেরত</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-sales" data-nav-parent="sales" aria-expanded="false">
+              <i data-lucide="shopping-cart" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">বিক্রয় <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-sales" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="customer_form" data-nav-parent="sales" class="nav-sub-link" href="/customers/new/"><i data-lucide="user-plus" class="nav-sub-icon"></i><span>ক্রেতা</span></a></li>
+              <li><a data-nav="sale_form" data-nav-parent="sales" class="nav-sub-link" href="/sales/new/"><i data-lucide="receipt" class="nav-sub-icon"></i><span>পণ্য বিক্রয়</span></a></li>
+              <li><a data-nav="sale_due" data-nav-parent="sales" class="nav-sub-link" href="/sales/due/"><i data-lucide="clock" class="nav-sub-icon"></i><span>বাকি বিক্রয়</span></a></li>
+              <li><a data-nav="sale_returns" data-nav-parent="sales" class="nav-sub-link" href="/sales/returns/"><i data-lucide="rotate-ccw" class="nav-sub-icon"></i><span>বিক্রয় ফেরত</span></a></li>
+              <li><a data-nav="product_sample" data-nav-parent="sales" class="nav-sub-link" href="/sales/samples/"><i data-lucide="gift" class="nav-sub-icon"></i><span>পণ্য নমুনা</span></a></li>
+              <li><a data-nav="sale_due_sms" data-nav-parent="sales" class="nav-sub-link" href="/sales/due-sms/"><i data-lucide="message-square" class="nav-sub-icon"></i><span>বাকি SMS</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-inst" data-nav-parent="installment" aria-expanded="false">
+              <i data-lucide="clipboard-list" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">কিস্তি <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-inst" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="installment_sale" data-nav-parent="installment" class="nav-sub-link" href="/installments/sale/"><i data-lucide="shopping-cart" class="nav-sub-icon"></i><span>কিস্তিতে বিক্রয়</span></a></li>
+              <li><a data-nav="installments" data-nav-parent="installment" class="nav-sub-link" href="/installments/"><i data-lucide="list" class="nav-sub-icon"></i><span>চুক্তি তালিকা</span></a></li>
+              <li><a data-nav="installment_manage" data-nav-parent="installment" class="nav-sub-link" href="/installments/manage/"><i data-lucide="settings" class="nav-sub-icon"></i><span>ব্যবস্থাপনা</span></a></li>
+              <li><a data-nav="installment_staff_customers" data-nav-parent="installment" class="nav-sub-link" href="/installments/staff-customers/"><i data-lucide="user-cog" class="nav-sub-icon"></i><span>স্টাফ ওয়াইজ কাস্টমার</span></a></li>
+              <li><a data-nav="installment_today" data-nav-parent="installment" class="nav-sub-link" href="/installments/today/"><i data-lucide="calendar-check" class="nav-sub-icon"></i><span>আজকের কিস্তি</span></a></li>
+              <li><a data-nav="installment_due_dates" data-nav-parent="installment" class="nav-sub-link" href="/installments/due-dates/"><i data-lucide="calendar" class="nav-sub-icon"></i><span>কিস্তির তারিখ</span></a></li>
+              <li><a data-nav="installment_paid_report" data-nav-parent="installment" class="nav-sub-link" href="/installments/paid-report/"><i data-lucide="check-circle" class="nav-sub-icon"></i><span>পরিশোধিত রিপোর্ট</span></a></li>
+              <li><a data-nav="installment_date_request" data-nav-parent="installment" class="nav-sub-link" href="/installments/date-request/"><i data-lucide="calendar-clock" class="nav-sub-icon"></i><span>তারিখ অনুরোধ</span></a></li>
+              <li><a data-nav="installment_profit_report" data-nav-parent="installment" class="nav-sub-link" href="/installments/profit-report/"><i data-lucide="trending-up" class="nav-sub-icon"></i><span>লভ্যাংশ রিপোর্ট</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-advance" data-nav-parent="advance" aria-expanded="false">
+              <i data-lucide="banknote" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">অগ্রিম মূল্য <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-advance" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="advance_collect" data-nav-parent="advance" class="nav-sub-link" href="/advances/collect/"><i data-lucide="coins" class="nav-sub-icon"></i><span>কালেকশন</span></a></li>
+              <li><a data-nav="advances" data-nav-parent="advance" class="nav-sub-link" href="/advances/"><i data-lucide="list" class="nav-sub-icon"></i><span>তালিকা</span></a></li>
+              <li><a data-nav="advance_report" data-nav-parent="advance" class="nav-sub-link" href="/advances/report/"><i data-lucide="bar-chart-2" class="nav-sub-icon"></i><span>লেনদেন রিপোর্ট</span></a></li>
+              <li><a data-nav="advance_fee_collect" data-nav-parent="advance" class="nav-sub-link" href="/advances/fee/"><i data-lucide="receipt" class="nav-sub-icon"></i><span>ফি কালেকশন</span></a></li>
+              <li><a data-nav="advance_fees" data-nav-parent="advance" class="nav-sub-link" href="/advances/fees/"><i data-lucide="list-ordered" class="nav-sub-icon"></i><span>ফি তালিকা</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-bank" data-nav-parent="banks" aria-expanded="false">
+              <i data-lucide="landmark" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">ব্যাংক <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-bank" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="bank_account" data-nav-parent="banks" class="nav-sub-link" href="/banks/account/"><i data-lucide="building-2" class="nav-sub-icon"></i><span>একাউন্ট সেট</span></a></li>
+              <li><a data-nav="bank_accounts" data-nav-parent="banks" class="nav-sub-link" href="/banks/accounts/"><i data-lucide="list" class="nav-sub-icon"></i><span>একাউন্ট তালিকা</span></a></li>
+              <li><a data-nav="bank_transaction" data-nav-parent="banks" class="nav-sub-link" href="/banks/transaction/"><i data-lucide="arrow-left-right" class="nav-sub-icon"></i><span>লেনদেন</span></a></li>
+              <li><a data-nav="banks" data-nav-parent="banks" class="nav-sub-link" href="/banks/"><i data-lucide="wallet-cards" class="nav-sub-icon"></i><span>ব্যালেন্স</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-loan" data-nav-parent="loan_manage" aria-expanded="false">
+              <i data-lucide="hand-coins" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">ঋণ ও কর্জ <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-loan" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="lender_form" data-nav-parent="loan_manage" class="nav-sub-link" href="/loans/lender/"><i data-lucide="user-plus" class="nav-sub-icon"></i><span>ঋণদাতা</span></a></li>
+              <li><a data-nav="loan_receive" data-nav-parent="loan_manage" class="nav-sub-link" href="/loans/receive/"><i data-lucide="download" class="nav-sub-icon"></i><span>ঋণ গ্রহণ</span></a></li>
+              <li><a data-nav="loan_manage" data-nav-parent="loan_manage" class="nav-sub-link" href="/loans/manage/"><i data-lucide="clipboard-list" class="nav-sub-icon"></i><span>ঋণ ব্যবস্থাপনা</span></a></li>
+              <li><a data-nav="debtor_form" data-nav-parent="credit_manage" class="nav-sub-link" href="/loans/debtor/"><i data-lucide="user-round-plus" class="nav-sub-icon"></i><span>কর্জগ্রহীতা</span></a></li>
+              <li><a data-nav="credit_give" data-nav-parent="credit_manage" class="nav-sub-link" href="/loans/give/"><i data-lucide="upload" class="nav-sub-icon"></i><span>কর্জ প্রদান</span></a></li>
+              <li><a data-nav="credit_manage" data-nav-parent="credit_manage" class="nav-sub-link" href="/loans/credits/"><i data-lucide="scale" class="nav-sub-icon"></i><span>কর্জ ব্যবস্থাপনা</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-sms" data-nav-parent="sms_billing" aria-expanded="false">
+              <i data-lucide="message-circle" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">SMS ও বিল <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-sms" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="sms_request" data-nav-parent="sms_billing" class="nav-sub-link" href="/sms/request/"><i data-lucide="send" class="nav-sub-icon"></i><span>SMS পাঠান</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-expense" data-nav-parent="expense" aria-expanded="false">
+              <i data-lucide="wallet" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">খরচ ও হিসাব <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-expense" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="expense_categories" data-nav-parent="expense" class="nav-sub-link" href="/expenses/categories/"><i data-lucide="folder" class="nav-sub-icon"></i><span>খরচের খাত</span></a></li>
+              <li><a data-nav="expense_entry" data-nav-parent="expense" class="nav-sub-link" href="/expenses/entry/"><i data-lucide="plus-circle" class="nav-sub-icon"></i><span>খরচ এন্ট্রি</span></a></li>
+              <li><a data-nav="income_expense_sectors" data-nav-parent="expense" class="nav-sub-link" href="/expenses/income-expense/"><i data-lucide="arrow-left-right" class="nav-sub-icon"></i><span>আয়-ব্যয় খাত</span></a></li>
+              <li><a data-nav="cash_deposit_categories" data-nav-parent="expense" class="nav-sub-link" href="/expenses/cash-deposit/"><i data-lucide="banknote" class="nav-sub-icon"></i><span>নগদ জমার খাত</span></a></li>
+              <li><a data-nav="owner_transaction" data-nav-parent="expense" class="nav-sub-link" href="/expenses/owner/"><i data-lucide="user-cog" class="nav-sub-icon"></i><span>মালিক লেনদেন</span></a></li>
+              <li><a data-nav="owner_transaction_list" data-nav-parent="expense" class="nav-sub-link" href="/expenses/owner/list/"><i data-lucide="list" class="nav-sub-icon"></i><span>মালিক লেনদেন তালিকা</span></a></li>
+              <li><a data-nav="salary_report" data-nav-parent="expense" class="nav-sub-link" href="/expenses/salary-report/"><i data-lucide="badge-dollar-sign" class="nav-sub-icon"></i><span>বেতন রিপোর্ট</span></a></li>
+              <li><a data-nav="opening_cash" data-nav-parent="expense" class="nav-sub-link" href="/expenses/opening-cash/"><i data-lucide="coins" class="nav-sub-icon"></i><span>শুরুর ক্যাশ</span></a></li>
+              <li><a data-nav="expense_report" data-nav-parent="expense" class="nav-sub-link" href="/expenses/report/"><i data-lucide="file-bar-chart" class="nav-sub-icon"></i><span>খরচ রিপোর্ট</span></a></li>
+              <li><a data-nav="owner_transaction_report" data-nav-parent="expense" class="nav-sub-link" href="/expenses/owner/report/"><i data-lucide="pie-chart" class="nav-sub-icon"></i><span>মালিক রিপোর্ট</span></a></li>
+            </ul>
+          </li>
+
+          <li>
+            <button type="button" class="submenu-toggle flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-muted-foreground hover:bg-accent" data-target="sub-reports" data-nav-parent="reports" aria-expanded="false">
+              <i data-lucide="bar-chart-3" class="h-4 w-4"></i>
+              <span class="sidebar-text flex flex-1 justify-between">রিপোর্ট <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-60"></i></span>
+            </button>
+            <ul id="sub-reports" class="sidebar-text mt-0.5 hidden space-y-0.5">
+              <li><a data-nav="report_income_expense" data-nav-parent="reports" class="nav-sub-link" href="/reports/income-expense/"><i data-lucide="arrow-left-right" class="nav-sub-icon"></i><span>আয়-ব্যয়</span></a></li>
+              <li><a data-nav="report_stock" data-nav-parent="reports" class="nav-sub-link" href="/reports/stock/"><i data-lucide="package" class="nav-sub-icon"></i><span>স্টক</span></a></li>
+              <li><a data-nav="report_stock_by_product" data-nav-parent="reports" class="nav-sub-link" href="/reports/stock-by-product/"><i data-lucide="boxes" class="nav-sub-icon"></i><span>পণ্য অনুযায়ী স্টক</span></a></li>
+              <li><a data-nav="report_product_ledger" data-nav-parent="reports" class="nav-sub-link" href="/reports/product-ledger/"><i data-lucide="book-open" class="nav-sub-icon"></i><span>পণ্য লেজার</span></a></li>
+              <li><a data-nav="report_gross_profit" data-nav-parent="reports" class="nav-sub-link" href="/reports/gross-profit/"><i data-lucide="trending-up" class="nav-sub-icon"></i><span>গ্রস প্রফিট</span></a></li>
+              <li><a data-nav="report_net_profit" data-nav-parent="reports" class="nav-sub-link" href="/reports/net-profit/"><i data-lucide="line-chart" class="nav-sub-icon"></i><span>নেট প্রফিট</span></a></li>
+              <li><a data-nav="report_ledger" data-nav-parent="reports" class="nav-sub-link" href="/reports/ledger/"><i data-lucide="scroll-text" class="nav-sub-icon"></i><span>লেজার</span></a></li>
+              <li><a data-nav="report_product_purchase_sales" data-nav-parent="reports" class="nav-sub-link" href="/reports/product-purchase-sales/"><i data-lucide="repeat" class="nav-sub-icon"></i><span>ক্রয়-বিক্রয়</span></a></li>
+              <li><a data-nav="report_daily_account" data-nav-parent="reports" class="nav-sub-link" href="/reports/daily-account/"><i data-lucide="calendar-days" class="nav-sub-icon"></i><span>দৈনিক হিসাব</span></a></li>
+              <li><a data-nav="report_stock_adjustment" data-nav-parent="reports" class="nav-sub-link" href="/reports/stock-adjustment/"><i data-lucide="sliders-horizontal" class="nav-sub-icon"></i><span>স্টক সমন্বয়</span></a></li>
+              <li><a data-nav="report_product_sales" data-nav-parent="reports" class="nav-sub-link" href="/reports/product-sales/"><i data-lucide="shopping-cart" class="nav-sub-icon"></i><span>পণ্য বিক্রয়</span></a></li>
+              <li><a data-nav="report_due_collection" data-nav-parent="reports" class="nav-sub-link" href="/reports/due-collection/"><i data-lucide="hand-coins" class="nav-sub-icon"></i><span>বাকি কালেকশন</span></a></li>
+              <li><a data-nav="report_user_sales" data-nav-parent="reports" class="nav-sub-link" href="/reports/user-sales/"><i data-lucide="user-check" class="nav-sub-icon"></i><span>ইউজার বিক্রয়</span></a></li>
+              <li><a data-nav="report_user_collection" data-nav-parent="reports" class="nav-sub-link" href="/reports/user-collection/"><i data-lucide="wallet" class="nav-sub-icon"></i><span>ইউজার সংগ্রহ</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="border-t border-border p-2">
+        <button type="button" id="btn-collapse" class="flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2 text-xs font-medium text-muted-foreground hover:bg-accent">
+          <i data-lucide="panel-left-close" class="h-4 w-4"></i><span class="sidebar-text">মেনু সংকুচিত</span>
+        </button>
+      </div>
+    </aside>

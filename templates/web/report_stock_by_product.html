@@ -1,0 +1,102 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্য অনুসারে স্টক রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="boxes" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">পণ্য অনুযায়ী স্টক</h1>
+        <p class="hk-inv-hero-sub">প্রতিটি পণ্যের বর্তমান মজুদ এক নজরে দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">স্টক তালিকা</span>
+        <p class="hk-form-subtitle">পণ্য ও মজুদ অবস্থা দিয়ে ফিল্টার করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">পণ্য</span>
+            <div class="hk-filter-group-fields">
+              <select id="selProd" class="hk-filter-select"><option value="all">সকল পণ্য</option></select>
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">মজুদ</span>
+            <div class="hk-filter-group-fields">
+              <select id="selStock" class="hk-filter-select">
+                <option value="in_stock" selected>মজুদ আছে</option>
+                <option value="out_of_stock">মজুদ নেই</option>
+                <option value="all">সকল</option>
+              </select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>অনুসন্ধান</span>
+            </button>
+            <button type="button" class="hk-btn hk-btn-print hk-btn-sm" onclick="window.print()">
+              <i data-lucide="printer"></i><span>প্রিন্ট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="stockTable" class="hk-dt-host">
+        <section class="hk-dt">
+          <div class="hk-dt-toolbar"></div>
+          <div class="hk-dt-scroll" data-dt-body><p class="hk-dt-empty">ফিল্টার থেকে অনুসন্ধান করুন।</p></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+HK.get('products/?page_size=500').then((d) => {
+  (d.results || d).forEach((p) => {
+    document.getElementById('selProd').innerHTML += `<option value="${p.id}">${p.name}</option>`;
+  });
+}).catch(() => {});
+
+document.getElementById('btnSearch').addEventListener('click', async () => {
+  const q = new URLSearchParams({
+    product: document.getElementById('selProd').value,
+    stock_status: document.getElementById('selStock').value,
+  }).toString();
+  try {
+    const d = await HK.get(`reports/stock-by-product/?${q}`);
+    const rows = d.rows || [];
+    const host = document.getElementById('stockTable');
+    const body = host.querySelector('[data-dt-body]') || host;
+    if (!rows.length) {
+      body.innerHTML = '<p class="hk-dt-empty">কোনো পণ্য পাওয়া যায়নি।</p>';
+      return;
+    }
+    let html = '<table class="hk-dt-table"><thead><tr><th>পণ্যের নাম</th><th>বর্তমান স্টক</th></tr></thead><tbody>';
+    rows.forEach((r, i) => {
+      html += `<tr class="${i === 0 ? 'hk-row-hi' : ''}"><td>${HKPage._escHtml(r.product_name)}</td><td>${Number(r.current_stock).toFixed(2)}</td></tr>`;
+    });
+    body.innerHTML = html + '</tbody></table>';
+  } catch (ex) {
+    HKPage.toast(ex.message, false);
+  }
+});
+
+HKPage.wireInlineTableFilters(document.getElementById('stockTable'), document.getElementById('hkListFilters'));
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

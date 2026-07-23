@@ -1,0 +1,127 @@
+{% extends 'web/base.html' %}
+{% block title %}ক্রেতা অনুসারে কিস্তিতে বিক্রয় রিপোর্ট{% endblock %}
+{% block main_pad %}{% endblock %}
+{% block content %}
+<div class="hk-classic hk-table-page hk-compact-mobile">
+  <nav class="hk-breadcrumb hk-breadcrumb--sub">
+    <a href="/dashboard/">হোম</a><span>/</span>
+    <a href="/installments/manage/">কিস্তিতে বিক্রয় ব্যবস্থাপনা</a><span>/</span>
+    <span>ক্রেতা অনুসারে কিস্তিতে বিক্রয় রিপোর্ট</span>
+  </nav>
+  <div class="hk-due-banner" id="dueBanner">মোট পাওনা: — টাকা</div>
+
+  <div class="hk-form-box wide">
+    <div class="hk-form-body" style="padding:0">
+      <div id="hkListFilters" hidden>
+        <div class="hk-filter-bar hk-dt-inline-filters">
+          <button type="button" class="hk-btn hk-btn-sm hk-btn-print" data-toolbar-end="before" onclick="window.print()"><i data-lucide="printer"></i><span class="hk-btn-text">প্রিন্ট</span></button>
+          <button type="button" id="btnRefresh" class="hk-btn hk-btn-outline hk-btn-sm hk-btn-icon" title="রিফ্রেশ"><i data-lucide="refresh-cw"></i></button>
+          <button type="button" id="btnExcel" class="hk-btn hk-btn-sm hk-btn-export hk-btn-icon" title="এক্সেল" data-toolbar-end="after"><i data-lucide="sheet"></i></button>
+        </div>
+      </div>
+      <div id="custReportTable"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const customerId = new URLSearchParams(location.search).get('customer');
+if (!customerId) {
+  HKPage.toast('ক্রেতা নির্বাচন করা হয়নি', false);
+  setTimeout(() => { window.location.href = '/installments/manage/'; }, 1200);
+}
+
+async function refreshBanner(rows) {
+  const total = (rows || []).reduce((s, r) => s + Number(r.remaining_due || 0), 0);
+  document.getElementById('dueBanner').textContent = `মোট পাওনা: ${total.toFixed(2)} টাকা`;
+}
+
+const cols = [
+  {
+    key: 'contract_date',
+    label: 'বিক্রয়ের তারিখ',
+    render: r => HKPage.fmtDate(r.contract_date),
+  },
+  {
+    key: 'customer_name',
+    label: 'ক্রেতার তথ্য',
+    render: r => {
+      const name = `${r.customer_name || '—'} ${r.member_no || ''}`.trim();
+      const addr = r.customer_address ? `<br><span class="hk-dt-sub">ঠিকানা: ${HKPage._escHtml(r.customer_address)}</span>` : '';
+      return `${HKPage._escHtml(name)}${addr}`;
+    },
+  },
+  {
+    key: 'customer_phone',
+    label: 'মোবাইল নাম্বার',
+    render: r => r.customer_phone
+      ? `<a href="tel:${r.customer_phone}" class="hk-link-phone">${r.customer_phone}</a>`
+      : '—',
+  },
+  { key: 'receipt_no', label: 'রশিদ নং', render: r => r.receipt_no || `#${r.id}` },
+  {
+    key: 'installment_count',
+    label: 'মোট কিস্তি',
+    render: r => Number(r.installment_count || r.schedule?.installment_count || 0).toFixed(2),
+  },
+  {
+    key: 'remaining_due',
+    label: 'পাওনা টাকার পরিমাণ',
+    render: r => Number(r.remaining_due || 0).toFixed(2),
+  },
+  {
+    key: '_detail',
+    label: 'বিস্তারিত',
+    render: r => `<button type="button" class="hk-dt-btn hk-dt-btn-collect" data-act="sched" data-id="${r.id}">কিস্তির বিস্তারিত</button>`,
+  },
+];
+
+const tbl = HKPage.mountDataTable('custReportTable', {
+  apiPath: 'installment-contracts/',
+  columns: cols,
+  pageSize: 100,
+  perm: 'installment',
+  actions: false,
+  filtersEl: '#hkListFilters',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  searchPlaceholder: 'অনুসন্ধান করুন…',
+  queryParams: customerId ? { customer: customerId, has_due: 'true' } : {},
+  empty: 'এই ক্রেতার কোনো পাওনা নেই।',
+  onLoaded: rows => refreshBanner(rows),
+});
+
+document.getElementById('btnRefresh')?.addEventListener('click', () => tbl.reload());
+document.getElementById('btnExcel')?.addEventListener('click', async () => {
+  try {
+    const q = new URLSearchParams({ customer: customerId, has_due: 'true', page_size: 5000 });
+    if (tbl.state.search) q.set('search', tbl.state.search);
+    const data = await HK.get(`installment-contracts/?${q}`);
+    const rows = data.results || data;
+    const csv = ['তারিখ,ক্রেতা,মোবাইল,রশিদ,মোট কিস্তি,পাওনা'].concat(rows.map(r =>
+      [
+        HKPage.fmtDate(r.contract_date),
+        `${r.customer_name || ''} ${r.member_no || ''}`.trim(),
+        r.customer_phone || '',
+        r.receipt_no || r.id,
+        r.installment_count || 0,
+        Number(r.remaining_due || 0).toFixed(2),
+      ].join(',')
+    )).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+    a.download = 'customer-installment-report.csv';
+    a.click();
+  } catch (ex) { HKPage.toast(ex.message, false); }
+});
+
+document.getElementById('custReportTable').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act="sched"]');
+  if (!btn) return;
+  window.location.href = `/installments/contract-report/?contract=${btn.dataset.id}`;
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

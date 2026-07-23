@@ -1,0 +1,61 @@
+{% extends 'web/base.html' %}
+{% block title %}ইউজার অনুসারে বিক্রয় সারাংশ{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="users" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ইউজার বিক্রয় সারাংশ</h1>
+        <p class="hk-inv-hero-sub">প্রতিটি স্টাফের মোট বিক্রয়, গ্রহণ ও বাকি</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">সারাংশ তালিকা</span>
+        <p class="hk-form-subtitle">বিস্তারিত দেখতে লিংকে ক্লিক করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/reports/user-sales/" class="hk-btn hk-btn-outline hk-btn-sm">
+          <i data-lucide="arrow-left" class="h-4 w-4"></i>
+          বিস্তারিত রিপোর্ট
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="sumTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(async () => {
+  try {
+    const d = await HK.get('reports/user-sales-summary/');
+    const rows = d.rows || [];
+    const host = document.getElementById('sumTable');
+    if (!rows.length) {
+      host.innerHTML = '<p class="hk-dt-empty">কোনো তথ্য নেই।</p>';
+      return;
+    }
+    let html = '<div class="hk-dt-scroll"><table class="hk-dt-table"><thead><tr><th>ইউজার নাম</th><th>মোট বিক্রয়</th><th>মোট গ্রহণ</th><th>বর্তমান মোট বাকি</th><th>বিস্তারিত</th></tr></thead><tbody>';
+    rows.forEach((r) => {
+      html += `<tr><td>${HKPage._escHtml(r.staff_name)}</td><td>${Number(r.total_sales).toFixed(2)}</td><td>${Number(r.total_received).toFixed(2)}</td><td>${Number(r.total_due).toFixed(2)}</td><td><a href="/reports/user-sales/?staff=${r.staff_id}" class="hk-dt-btn hk-dt-btn-edit"><i data-lucide="arrow-up-right"></i></a></td></tr>`;
+    });
+    host.innerHTML = html + '</tbody></table></div>';
+    if (window.lucide) lucide.createIcons();
+  } catch (ex) {
+    HKPage.toast(ex.message, false);
+  }
+})();
+</script>
+{% endblock %}

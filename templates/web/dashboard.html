@@ -1,0 +1,689 @@
+{% extends 'web/base.html' %}
+{% block title %}ড্যাশবোর্ড{% endblock %}
+{% block main_pad %}p-3 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-dash-shell w-full max-w-none">
+
+  {# ── Mobile ── #}
+  <div class="hk-mgp-dash lg:hidden">
+    <header class="hk-mgp-header">
+      <div class="hk-mgp-profile">
+        <button type="button" class="hk-mgp-avatar js-sidebar-toggle" aria-label="মেনু">
+          <i data-lucide="user"></i>
+        </button>
+        <div class="hk-mgp-profile-text min-w-0">
+          <strong class="hk-mgp-name" id="mUserName">দোকান</strong>
+          <button type="button" class="hk-mgp-phone js-profile-menu-open" id="mPhoneWrap" aria-label="অ্যাকাউন্ট মেনু">
+            <span id="mPhone">লোড হচ্ছে…</span>
+            <i data-lucide="chevron-down" class="hk-mgp-chev"></i>
+          </button>
+        </div>
+      </div>
+      <div class="hk-mgp-header-actions">
+        <a href="/subscriptions/" class="hk-mgp-hbtn" aria-label="ক্রেডিট"><i data-lucide="coins"></i></a>
+      </div>
+    </header>
+
+    <div class="hk-mgp-balance-wrap">
+      <article class="hk-mgp-balance-card">
+        <p class="hk-mgp-bal-label">আজকের বিক্রয়</p>
+        <div class="hk-mgp-bal-body">
+          <div class="hk-mgp-bal-main">
+            <div class="hk-mgp-bal-circle">
+              <strong id="mTodaySales">—</strong>
+              <span>আজ</span>
+            </div>
+          </div>
+          <div class="hk-mgp-bal-rows">
+            <a href="/sales/due/" class="hk-mgp-bal-row">
+              <span class="hk-mgp-bal-ico hk-mgp-bal-ico--due"><i data-lucide="hand-coins"></i></span>
+              <span class="hk-mgp-bal-row-text">ক্রেতার বাকি</span>
+              <strong id="mCustomerDue">—</strong>
+              <i data-lucide="chevron-right" class="hk-mgp-row-chev"></i>
+            </a>
+            <a href="/sales/new/?records=1" class="hk-mgp-bal-row">
+              <span class="hk-mgp-bal-ico hk-mgp-bal-ico--month"><i data-lucide="trending-up"></i></span>
+              <span class="hk-mgp-bal-row-text">মাসের বিক্রয়</span>
+              <strong id="mMonthSales">—</strong>
+              <i data-lucide="chevron-right" class="hk-mgp-row-chev"></i>
+            </a>
+            <a href="/products/" class="hk-mgp-bal-row">
+              <span class="hk-mgp-bal-ico hk-mgp-bal-ico--stock"><i data-lucide="package"></i></span>
+              <span class="hk-mgp-bal-row-text">পণ্য স্টক</span>
+              <strong id="mProductCount">—</strong>
+              <i data-lucide="chevron-right" class="hk-mgp-row-chev"></i>
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="hk-mgp-body">
+      <p id="mSubMsg" class="hk-mgp-sub-hint" hidden></p>
+      <section id="hk-onboard-panel-mobile" hidden class="mb-4 rounded-xl border border-border bg-card p-4 text-center shadow-card lg:hidden">
+        <p class="text-sm font-medium text-foreground">সাবস্ক্রিপশন সক্রিয় করুন</p>
+        <p class="mt-1 text-xs text-muted-foreground">ক্রেডিট যোগ করে প্ল্যান সাবস্ক্রাইব করুন</p>
+        <a href="/subscriptions/" class="hk-btn hk-btn-blue hk-btn-sm mt-3 inline-flex">যান</a>
+      </section>
+      <section id="hk-module-setup-panel-mobile" hidden class="mb-4 rounded-xl border border-border bg-card p-4 text-center shadow-card lg:hidden">
+        <p class="mb-3 text-sm font-medium text-foreground">মেনু সেটআপ বাকি</p>
+        <div class="flex flex-col gap-2">
+          <button type="button" class="hk-btn hk-btn-outline hk-btn-sm" onclick="window.location.href='/settings/modules/?preset=general'">সাধারণ দোকান</button>
+          <button type="button" class="hk-btn hk-btn-blue hk-btn-sm" onclick="window.location.href='/settings/modules/'">কাস্টম সেটআপ</button>
+        </div>
+      </section>
+      <div class="hk-mgp-grid">
+        <a href="/sales/new/" class="hk-mgp-svc" data-dash-module="sales"><span class="hk-mgp-svc-ico hk-icon-sale"><i data-lucide="shopping-bag"></i></span><span>বিক্রয়</span></a>
+        <a href="/purchases/new/" class="hk-mgp-svc" data-dash-module="purchase"><span class="hk-mgp-svc-ico hk-icon-buy"><i data-lucide="shopping-basket"></i></span><span>ক্রয়</span></a>
+        <a href="/installments/sale/" class="hk-mgp-svc" data-dash-module="installment"><span class="hk-mgp-svc-ico hk-icon-inst"><i data-lucide="clipboard-list"></i></span><span>কিস্তি</span></a>
+        <a href="/installments/manage/" class="hk-mgp-svc" data-dash-module="installment"><span class="hk-mgp-svc-ico hk-icon-inst-manage"><i data-lucide="banknote"></i></span><span>আদায়</span></a>
+        <a href="/customers/new/" class="hk-mgp-svc" data-dash-module="sales"><span class="hk-mgp-svc-ico hk-icon-customer"><i data-lucide="user-plus"></i></span><span>ক্রেতা</span></a>
+        <a href="/sales/due/" class="hk-mgp-svc" data-dash-module="sales"><span class="hk-mgp-svc-ico hk-icon-due"><i data-lucide="coins"></i></span><span>বাকি</span></a>
+        <a href="/products/" class="hk-mgp-svc" data-dash-module="stock"><span class="hk-mgp-svc-ico hk-icon-list"><i data-lucide="boxes"></i></span><span>পণ্য</span></a>
+        <a href="/reports/" class="hk-mgp-svc" data-dash-module="reports"><span class="hk-mgp-svc-ico hk-icon-report"><i data-lucide="bar-chart-3"></i></span><span>রিপোর্ট</span></a>
+      </div>
+
+      {# Mobile overview — compact shadcn cards + chart #}
+      <div class="mt-4 space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl border border-border bg-card p-3 shadow-card">
+            <div class="flex items-start justify-between gap-1">
+              <p class="text-[11px] font-medium text-muted-foreground">আজকের বিক্রয়</p>
+              <span id="mTrendToday" class="hk-dash-badge">—</span>
+            </div>
+            <p class="mt-1 text-lg font-bold tracking-tight text-foreground" id="mCardToday">—</p>
+          </div>
+          <div class="rounded-xl border border-border bg-card p-3 shadow-card">
+            <div class="flex items-start justify-between gap-1">
+              <p class="text-[11px] font-medium text-muted-foreground">মাসের বিক্রয়</p>
+              <span id="mTrendMonth" class="hk-dash-badge">—</span>
+            </div>
+            <p class="mt-1 text-lg font-bold tracking-tight text-foreground" id="mCardMonth">—</p>
+          </div>
+          <div class="rounded-xl border border-border bg-card p-3 shadow-card">
+            <p class="text-[11px] font-medium text-muted-foreground">ক্রেতার বাকি</p>
+            <p class="mt-1 text-lg font-bold tracking-tight text-foreground" id="mCardDue">—</p>
+          </div>
+          <div class="rounded-xl border border-border bg-card p-3 shadow-card">
+            <p class="text-[11px] font-medium text-muted-foreground">আদায় হার</p>
+            <p class="mt-1 text-lg font-bold tracking-tight text-foreground" id="mCardRate">—</p>
+          </div>
+        </div>
+        <div class="rounded-xl border border-border bg-card p-3 shadow-card">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-foreground">বিক্রয় ট্রেন্ড</p>
+              <p class="text-[11px] text-muted-foreground" id="mChartSub">গত ৭ দিন</p>
+            </div>
+            <p class="text-sm font-bold tabular-nums text-foreground" id="mChartTotal">—</p>
+          </div>
+          <div class="relative h-36 w-full">
+            <canvas id="dashTrendChartMobile"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Desktop — ui/index.html layout, full width ── #}
+  <div class="hidden w-full lg:block">
+    <p id="dashSubMsg" class="mb-4 hidden w-full rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"></p>
+
+    <section id="hk-onboard-panel" hidden class="mb-6 w-full rounded-xl border border-primary/20 bg-primary/5 p-6 shadow-card">
+      <h2 class="text-lg font-semibold text-foreground">শুরু করতে সাবস্ক্রিপশন প্রয়োজন</h2>
+      <p class="mt-2 text-sm text-muted-foreground">প্রথমে ক্রেডিট যোগ করুন, তারপর মাসিক প্ল্যান সাবস্ক্রাইব করুন।</p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button type="button" class="hk-btn hk-btn-green" onclick="HK.wallet.openCreditModal()">ক্রেডিট যোগ</button>
+        <a href="/subscriptions/" class="hk-btn hk-btn-blue">সাবস্ক্রিপশন পেজ</a>
+      </div>
+    </section>
+
+    <section id="hk-module-setup-panel" hidden class="mb-6 w-full rounded-xl border border-border bg-card p-6 shadow-card">
+      <h2 class="text-lg font-semibold text-foreground">এখন আপনার মেনু বেছে নিন</h2>
+      <p class="mt-2 text-sm text-muted-foreground">দোকানের জন্য প্রয়োজনীয় মডিউল চালু করুন।</p>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href="/settings/modules/?preset=retail_shop" class="hk-btn hk-btn-outline">সাধারণ দোকান</a>
+        <a href="/settings/modules/?preset=installment_shop" class="hk-btn hk-btn-outline">কিস্তি দোকান</a>
+        <a href="/settings/modules/" class="hk-btn hk-btn-blue">কাস্টম সেটআপ</a>
+      </div>
+    </section>
+
+    {# Quick actions — full width grid like ui cards #}
+    <div class="mb-6 w-full rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">
+      <div class="mb-4">
+        <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">দ্রুত কাজ</p>
+        <h2 class="text-xl font-semibold tracking-tight text-foreground">প্রয়োজনীয় মেনু</h2>
+      </div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+        <a href="/sales/new/" data-dash-module="sales" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="shopping-bag" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">বিক্রয়</span>
+        </a>
+        <a href="/purchases/new/" data-dash-module="purchase" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="shopping-basket" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">ক্রয়</span>
+        </a>
+        <a href="/installments/sale/" data-dash-module="installment" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="clipboard-list" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">কিস্তি বিক্রয়</span>
+        </a>
+        <a href="/installments/manage/" data-dash-module="installment" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="banknote" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">কিস্তি আদায়</span>
+        </a>
+        <a href="/customers/new/" data-dash-module="sales" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="user-plus" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">ক্রেতা</span>
+        </a>
+        <a href="/sales/due/" data-dash-module="sales" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="coins" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">বাকি</span>
+        </a>
+        <a href="/products/" data-dash-module="stock" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="boxes" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">পণ্য</span>
+        </a>
+        <a href="/reports/" data-dash-module="reports" class="flex flex-col items-start gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/20 hover:bg-accent/40">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><i data-lucide="bar-chart-3" class="h-5 w-5"></i></span>
+          <span class="text-sm font-semibold text-foreground">রিপোর্ট</span>
+        </a>
+      </div>
+    </div>
+
+    {# Shadcn-style overview: 4 metric cards + area chart #}
+    <div class="mb-6 grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div class="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card">
+        <div class="flex items-start justify-between gap-2">
+          <p class="text-sm font-medium text-muted-foreground">আজকের বিক্রয়</p>
+          <span id="badgeToday" class="hk-dash-badge">—</span>
+        </div>
+        <p class="mt-2 text-2xl font-bold tracking-tight" id="statTodaySales">—</p>
+        <p class="mt-3 flex items-center gap-1 text-sm font-medium" id="trendTodayLine">
+          <span>গতকালের তুলনায়</span>
+        </p>
+        <p class="mt-1 text-xs text-muted-foreground"><span id="statTodayCount">0</span> টি বিক্রয় · পরিশোধ <span id="statTodayPaid">—</span></p>
+      </div>
+
+      <div class="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card">
+        <div class="flex items-start justify-between gap-2">
+          <p class="text-sm font-medium text-muted-foreground">এই মাসের বিক্রয়</p>
+          <span id="badgeMonth" class="hk-dash-badge">—</span>
+        </div>
+        <p class="mt-2 text-2xl font-bold tracking-tight" id="statMonthSales">—</p>
+        <p class="mt-3 flex items-center gap-1 text-sm font-medium" id="trendMonthLine">গত মাসের তুলনায়</p>
+        <p class="mt-1 text-xs text-muted-foreground"><span id="statMonthCount">0</span> টি রশিদ · ক্রয় <span id="statMonthPurchase">—</span></p>
+      </div>
+
+      <a href="/sales/due/" class="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card transition-colors hover:bg-accent/30">
+        <div class="flex items-start justify-between gap-2">
+          <p class="text-sm font-medium text-muted-foreground">ক্রেতার বাকি</p>
+          <span class="inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">বাকি</span>
+        </div>
+        <p class="mt-2 text-2xl font-bold tracking-tight" id="statCustomerDue">—</p>
+        <p class="mt-3 text-sm font-medium text-foreground">আদায় করুন <i data-lucide="arrow-up-right" class="inline h-3.5 w-3.5"></i></p>
+        <p class="mt-1 text-xs text-muted-foreground">সরবরাহ বাকি <span id="statSupplierDue">—</span> · ক্রেতা <span id="statCustomers">—</span></p>
+      </a>
+
+      <div class="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card">
+        <div class="flex items-start justify-between gap-2">
+          <p class="text-sm font-medium text-muted-foreground">আদায় হার</p>
+          <span id="badgeRate" class="hk-dash-badge">—</span>
+        </div>
+        <p class="mt-2 text-2xl font-bold tracking-tight" id="statCollectRate">—</p>
+        <p class="mt-3 flex items-center gap-1 text-sm font-medium" id="trendRateLine">মাসের পরিশোধ অনুপাত</p>
+        <p class="mt-1 text-xs text-muted-foreground">পণ্য <span id="statProducts">—</span> · কম স্টক <span id="statLowStock">0</span></p>
+      </div>
+    </div>
+
+    <div class="mb-6 w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-card">
+      <div class="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+        <div>
+          <h2 class="text-base font-semibold tracking-tight sm:text-lg">মোট বিক্রয় ও ক্রয়</h2>
+          <p class="mt-1 text-sm text-muted-foreground" id="chartRangeLabel">গত ৭ দিনের মোট</p>
+          <p class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl" id="chartHeadline">—</p>
+        </div>
+        <div class="inline-flex h-9 flex-wrap items-center rounded-lg bg-muted p-1 text-muted-foreground" role="tablist" aria-label="চার্ট রেঞ্জ">
+          <button type="button" class="hk-chart-range inline-flex items-center justify-center rounded-md px-3 py-1 text-xs font-medium" data-days="90">৩ মাস</button>
+          <button type="button" class="hk-chart-range inline-flex items-center justify-center rounded-md px-3 py-1 text-xs font-medium" data-days="30">৩০ দিন</button>
+          <button type="button" class="hk-chart-range is-active inline-flex items-center justify-center rounded-md px-3 py-1 text-xs font-medium" data-days="7">৭ দিন</button>
+        </div>
+      </div>
+      <div class="p-4 pt-2 sm:p-6 sm:pt-4">
+        <div class="relative h-56 w-full sm:h-72">
+          <canvas id="dashTrendChart"></canvas>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+          <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-foreground"></span> বিক্রয় <strong class="text-foreground" id="sumChartSales">—</strong></span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-muted-foreground/50"></span> ক্রয় <strong class="text-foreground" id="sumChartPurchases">—</strong></span>
+          <span class="ml-auto hidden sm:inline">রশিদ: বিক্রয় <strong class="text-foreground" id="sumSalesTotal">—</strong> · ক্রয় <strong class="text-foreground" id="sumPurchasesTotal">—</strong></span>
+        </div>
+      </div>
+    </div>
+
+    {# Tables — ui lg:grid-cols-12 #}
+    <div class="mb-2 grid w-full grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+      <section class="overflow-hidden rounded-xl border border-border bg-card shadow-card transition-colors duration-300 ease-in-out lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
+          <h2 class="text-base font-semibold text-foreground sm:text-lg">সাম্প্রতিক বিক্রয়</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="/sales/new/" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+              <i data-lucide="plus" class="h-4 w-4"></i> নতুন বিক্রয়
+            </a>
+            <a href="/sales/new/?records=1" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
+              <i data-lucide="list" class="h-4 w-4"></i> সব রেকর্ড
+            </a>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[640px] text-left text-sm">
+            <thead>
+              <tr class="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <th class="px-4 py-3 sm:px-5">ক্রেতা</th>
+                <th class="px-4 py-3 sm:px-5">রশিদ</th>
+                <th class="px-4 py-3 sm:px-5">তারিখ</th>
+                <th class="px-4 py-3 sm:px-5">মোট</th>
+                <th class="px-4 py-3 sm:px-5">স্ট্যাটাস</th>
+                <th class="w-12 px-2 py-3 text-center sm:px-3"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border" id="tblRecentSales">
+              <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-muted-foreground">লোড হচ্ছে…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="flex flex-col gap-4 lg:col-span-5">
+        <section class="overflow-hidden rounded-xl border border-border bg-card shadow-card transition-colors duration-300 ease-in-out">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+            <h2 class="text-base font-semibold text-foreground">কম স্টক পণ্য</h2>
+            <a href="/products/new/?records=1" class="text-sm font-medium text-primary hover:underline">সব দেখুন</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[280px] text-left text-sm">
+              <thead>
+                <tr class="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <th class="px-4 py-3">পণ্য</th>
+                  <th class="px-4 py-3">স্টক</th>
+                  <th class="px-4 py-3">স্ট্যাটাস</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border" id="tblLowStock">
+                <tr><td colspan="3" class="px-4 py-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="overflow-hidden rounded-xl border border-border bg-card shadow-card transition-colors duration-300 ease-in-out">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+            <h2 class="text-base font-semibold text-foreground">বাকি ক্রেতা</h2>
+            <a href="/sales/due/" class="text-sm font-medium text-primary hover:underline">বাকি ব্যবস্থাপনা</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[280px] text-left text-sm">
+              <thead>
+                <tr class="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <th class="px-4 py-3">ক্রেতা</th>
+                  <th class="px-4 py-3">বাকি</th>
+                  <th class="px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border" id="tblDueCustomers">
+                <tr><td colspan="3" class="px-4 py-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const money = (v) => '৳' + Number(v || 0).toLocaleString('en-BD', { maximumFractionDigits: 0 });
+  const money2 = (v) => Number(v || 0).toFixed(2);
+  const esc = (s) => (HKPage._escHtml ? HKPage._escHtml(String(s ?? '')) : String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])));
+  let trendChart;
+  let trendChartMobile;
+  let chartDays = 7;
+  let dashCache = null;
+
+  function cssHsl(name, alpha, fallback) {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    if (!v) return fallback;
+    return alpha != null ? `hsl(${v} / ${alpha})` : `hsl(${v})`;
+  }
+
+  function setTxt(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  function fmtPct(n) {
+    const v = Number(n || 0);
+    const sign = v > 0 ? '+' : '';
+    return sign + v.toFixed(1).replace(/\.0$/, '') + '%';
+  }
+
+  function setBadge(id, pct) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const v = Number(pct || 0);
+    const up = v >= 0;
+    el.className = 'hk-dash-badge ' + (up ? 'is-up' : 'is-down');
+    el.innerHTML = `${fmtPct(v)} <i data-lucide="${up ? 'trending-up' : 'trending-down'}" class="h-3 w-3"></i>`;
+  }
+
+  function setTrendLine(id, pct, upText, downText) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const v = Number(pct || 0);
+    const up = v >= 0;
+    el.className = 'mt-3 flex items-center gap-1 text-sm font-medium ' + (up ? 'text-foreground' : 'text-destructive');
+    el.innerHTML = `${up ? upText : downText} <i data-lucide="${up ? 'trending-up' : 'trending-down'}" class="h-3.5 w-3.5"></i>`;
+  }
+
+  function rangeLabel(days) {
+    if (days === 90) return 'গত ৩ মাসের মোট';
+    if (days === 30) return 'গত ৩০ দিনের মোট';
+    return 'গত ৭ দিনের মোট';
+  }
+
+  function buildAreaChart(canvas, chart, isMobile) {
+    if (!canvas || typeof Chart === 'undefined') return null;
+    const labels = chart?.labels || [];
+    const sales = chart?.sales || [];
+    const purchases = chart?.purchases || [];
+    const fg = cssHsl('--foreground', null, '#0f172a');
+    const muted = cssHsl('--muted-foreground', 0.45, 'rgba(100,116,139,0.45)');
+    const fillA = cssHsl('--foreground', 0.18, 'rgba(15,23,42,0.18)');
+    const fillB = cssHsl('--muted-foreground', 0.1, 'rgba(100,116,139,0.1)');
+
+    return new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'বিক্রয়',
+            data: sales,
+            borderColor: fg,
+            backgroundColor: fillA,
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            pointBackgroundColor: fg,
+          },
+          {
+            label: 'ক্রয়',
+            data: purchases,
+            borderColor: muted,
+            backgroundColor: fillB,
+            fill: true,
+            tension: 0.35,
+            borderWidth: 1.5,
+            pointRadius: 0,
+            pointHoverRadius: 3,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: cssHsl('--card', null, '#fff'),
+            titleColor: fg,
+            bodyColor: cssHsl('--muted-foreground', null, '#64748b'),
+            borderColor: cssHsl('--border', null, '#e2e8f0'),
+            borderWidth: 1,
+            padding: 10,
+            displayColors: true,
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${money(ctx.parsed.y)}`,
+            },
+          },
+        },
+        scales: {
+          x: {
+            display: !isMobile,
+            grid: { display: false },
+            ticks: {
+              maxTicksLimit: isMobile ? 4 : (chartDays > 30 ? 8 : 7),
+              font: { size: 10 },
+              color: cssHsl('--muted-foreground', null, '#64748b'),
+            },
+          },
+          y: {
+            beginAtZero: true,
+            stacked: false,
+            grid: { color: cssHsl('--border', 0.7, 'rgba(226,232,240,0.7)') },
+            ticks: {
+              font: { size: 10 },
+              color: cssHsl('--muted-foreground', null, '#64748b'),
+              callback: (v) => (v >= 1000 ? (v / 1000) + 'k' : v),
+            },
+            border: { display: false },
+          },
+        },
+      },
+    });
+  }
+
+  function renderTrend(chart) {
+    const sales = chart?.sales || [];
+    const purchases = chart?.purchases || [];
+    const weekSales = Number(chart?.sales_total != null ? chart.sales_total : sales.reduce((a, b) => a + Number(b || 0), 0));
+    const weekPurchases = Number(chart?.purchases_total != null ? chart.purchases_total : purchases.reduce((a, b) => a + Number(b || 0), 0));
+    setTxt('chartHeadline', money(weekSales));
+    setTxt('sumChartSales', money(weekSales));
+    setTxt('sumChartPurchases', money(weekPurchases));
+    setTxt('chartRangeLabel', rangeLabel(chartDays));
+    setTxt('mChartSub', rangeLabel(chartDays));
+    setTxt('mChartTotal', money(weekSales));
+
+    const desk = document.getElementById('dashTrendChart');
+    const mob = document.getElementById('dashTrendChartMobile');
+    if (trendChart) { trendChart.destroy(); trendChart = null; }
+    if (trendChartMobile) { trendChartMobile.destroy(); trendChartMobile = null; }
+    if (desk) trendChart = buildAreaChart(desk, chart, false);
+    if (mob) trendChartMobile = buildAreaChart(mob, chart, true);
+  }
+
+  function renderSales(rows) {
+    const tb = document.getElementById('tblRecentSales');
+    if (!tb) return;
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-sm text-muted-foreground">এখনও কোনো বিক্রয় নেই</td></tr>';
+      return;
+    }
+    tb.innerHTML = rows.map(r => {
+      const isCredit = r.payment_type === 'credit';
+      return `<tr class="transition-colors hover:bg-muted/40">
+        <td class="px-4 py-3 sm:px-5">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">${esc((r.customer_name || 'W').slice(0, 1))}</span>
+            <div class="min-w-0 leading-tight">
+              <p class="font-semibold text-foreground">${esc(r.customer_name)}</p>
+              <p class="text-xs text-muted-foreground">#${esc(r.id)}</p>
+            </div>
+          </div>
+        </td>
+        <td class="px-4 py-3 text-foreground sm:px-5">${esc(r.invoice_no || '—')}</td>
+        <td class="px-4 py-3 text-muted-foreground sm:px-5">${esc(HKPage.fmtDate ? HKPage.fmtDate(r.date) : r.date)}</td>
+        <td class="px-4 py-3 tabular-nums text-foreground sm:px-5">${money2(r.total)}</td>
+        <td class="px-4 py-3 sm:px-5">
+          <span class="inline-flex items-center gap-2 text-foreground">
+            <span class="h-2 w-2 shrink-0 rounded-full ${isCredit ? 'bg-destructive' : 'bg-primary'}"></span>
+            ${isCredit ? 'বাকি' : 'নগদ'}
+          </span>
+        </td>
+        <td class="px-2 py-3 text-center sm:px-3">
+          <a href="/sales/new/?records=1" class="inline-flex rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Actions"><i data-lucide="more-vertical" class="h-4 w-4"></i></a>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderLowStock(rows) {
+    const tb = document.getElementById('tblLowStock');
+    if (!tb) return;
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="3" class="px-4 py-6 text-center text-sm text-muted-foreground">স্টক স্বাভাবিক</td></tr>';
+      return;
+    }
+    tb.innerHTML = rows.map(r => `
+      <tr class="transition-colors hover:bg-muted/40">
+        <td class="px-4 py-3 font-medium text-foreground">${esc(r.name)}</td>
+        <td class="px-4 py-3 tabular-nums">${money2(r.current_stock)}</td>
+        <td class="px-4 py-3"><span class="inline-flex items-center rounded-md ${r.current_stock <= 0 ? 'bg-destructive/15 text-destructive' : 'bg-primary/15 text-primary'} px-2 py-0.5 text-xs font-medium">${esc(r.status)}</span></td>
+      </tr>`).join('');
+  }
+
+  function renderDueCustomers(rows) {
+    const tb = document.getElementById('tblDueCustomers');
+    if (!tb) return;
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="3" class="px-4 py-6 text-center text-sm text-muted-foreground">কোনো বাকি ক্রেতা নেই</td></tr>';
+      return;
+    }
+    tb.innerHTML = rows.map(r => `
+      <tr class="transition-colors hover:bg-muted/40">
+        <td class="px-4 py-3">
+          <p class="font-semibold text-foreground">${esc(r.name)}</p>
+          <p class="text-xs text-muted-foreground">${esc(r.phone)}</p>
+        </td>
+        <td class="px-4 py-3 tabular-nums font-semibold">${money2(r.current_due)}</td>
+        <td class="px-4 py-3 text-right"><a href="/sales/due/" class="text-xs font-medium text-primary hover:underline">আদায়</a></td>
+      </tr>`).join('');
+  }
+
+  function applyDashStats(dash) {
+    const c = dash.counts || {};
+    const t = dash.today || {};
+    const m = dash.month || {};
+    const d = dash.dues || {};
+    const tr = dash.trends || {};
+
+    setTxt('statTodaySales', money(t.sales_total));
+    setTxt('mTodaySales', money(t.sales_total));
+    setTxt('mCardToday', money(t.sales_total));
+    setTxt('statTodayCount', t.sales_count || 0);
+    setTxt('statTodayPaid', money(t.sales_paid));
+    setTxt('statMonthSales', money(m.sales_total));
+    setTxt('mMonthSales', money(m.sales_total));
+    setTxt('mCardMonth', money(m.sales_total));
+    setTxt('statMonthCount', m.sales_count || 0);
+    setTxt('statMonthPurchase', money(m.purchase_total));
+    setTxt('statCustomerDue', money(d.customer));
+    setTxt('mCustomerDue', money(d.customer));
+    setTxt('mCardDue', money(d.customer));
+    setTxt('statSupplierDue', money(d.supplier));
+    setTxt('statProducts', c.products ?? '—');
+    setTxt('mProductCount', (c.products ?? 0) + ' টি');
+    setTxt('statCustomers', c.customers ?? '—');
+    setTxt('statLowStock', c.low_stock ?? 0);
+    setTxt('sumSalesTotal', c.sales_total ?? '—');
+    setTxt('sumPurchasesTotal', c.purchases_total ?? '—');
+
+    const rate = Number(tr.collection_rate || 0);
+    setTxt('statCollectRate', rate.toFixed(1).replace(/\.0$/, '') + '%');
+    setTxt('mCardRate', rate.toFixed(1).replace(/\.0$/, '') + '%');
+
+    setBadge('badgeToday', tr.today_vs_yesterday);
+    setBadge('badgeMonth', tr.month_vs_prev);
+    setBadge('badgeRate', tr.collection_vs_prev);
+    setBadge('mTrendToday', tr.today_vs_yesterday);
+    setBadge('mTrendMonth', tr.month_vs_prev);
+
+    setTrendLine('trendTodayLine', tr.today_vs_yesterday, 'গতকালের চেয়ে বেশি', 'গতকালের চেয়ে কম');
+    setTrendLine('trendMonthLine', tr.month_vs_prev, 'গত মাসের চেয়ে বাড়ছে', 'গত মাসের চেয়ে কম');
+    setTrendLine('trendRateLine', tr.collection_vs_prev, 'আদায় বাড়ছে এই মাসে', 'আদায় কমছে এই মাসে');
+
+    renderTrend(dash.chart);
+  }
+
+  async function loadChart(days) {
+    chartDays = days;
+    document.querySelectorAll('.hk-chart-range').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.days) === days);
+    });
+    try {
+      const dash = await HK.get('dashboard/?days=' + days);
+      if (dashCache) {
+        dash.counts = dashCache.counts;
+        dash.today = dashCache.today;
+        dash.month = dashCache.month;
+        dash.dues = dashCache.dues;
+        dash.trends = dashCache.trends;
+        dash.recent_sales = dashCache.recent_sales;
+        dash.low_stock_products = dashCache.low_stock_products;
+        dash.due_customers = dashCache.due_customers;
+      }
+      dashCache = dash;
+      applyDashStats(dash);
+      if (window.lucide) lucide.createIcons();
+    } catch (_) {}
+  }
+
+  document.querySelectorAll('.hk-chart-range').forEach((btn) => {
+    btn.addEventListener('click', () => loadChart(Number(btn.dataset.days) || 7));
+  });
+
+  (async () => {
+    try {
+      const [store, me, dash] = await Promise.all([
+        HK.get('store-setup/').catch(() => ({})),
+        HK.get('auth/me/').catch(() => ({})),
+        HK.get('dashboard/?days=7'),
+      ]);
+      dashCache = dash;
+      chartDays = 7;
+
+      const shop = store.store_name || dash.shop?.name || 'দোকান';
+      setTxt('dashTitle', shop + ' ড্যাশবোর্ড');
+      setTxt('tenantInfo', [store.proprietor, store.phone, store.business_type].filter(Boolean).join(' · ') || 'দোকান ব্যবস্থাপনা সিস্টেম');
+
+      const name = me.first_name || me.username || '';
+      setTxt('dashHello', name ? `স্বাগতম, ${name}` : 'দোকান ব্যবস্থাপনা');
+      setTxt('mUserName', name || shop);
+      setTxt('mPhone', me.phone || store.phone || shop);
+      const mUserNameEl = document.getElementById('mUserName');
+      const mPhoneEl = document.getElementById('mPhone');
+      if (mUserNameEl) mUserNameEl.dataset.hkDashSet = '1';
+      if (mPhoneEl) mPhoneEl.dataset.hkDashSet = '1';
+      if (me.is_staff || me.is_superuser) {
+        document.getElementById('dashProjectSetup')?.classList.remove('hidden');
+      }
+
+      try {
+        const sub = await HK.get('subscription-status/');
+        const el = document.getElementById('dashSubMsg');
+        const mel = document.getElementById('mSubMsg');
+        if (sub && !sub.is_active && sub.message) {
+          if (el) { el.classList.remove('hidden'); el.textContent = sub.message; }
+          if (mel) { mel.hidden = false; mel.textContent = sub.message; }
+        }
+      } catch (_) {}
+
+      applyDashStats(dash);
+      renderSales(dash.recent_sales || []);
+      renderLowStock(dash.low_stock_products || []);
+      renderDueCustomers(dash.due_customers || []);
+      if (window.lucide) lucide.createIcons();
+    } catch (e) {
+      setTxt('tenantInfo', e.message || 'লোড ব্যর্থ');
+    }
+  })();
+})();
+</script>
+{% endblock %}

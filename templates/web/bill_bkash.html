@@ -1,0 +1,78 @@
+{% extends 'web/base.html' %}
+{% block title %}bKash বিল পেমেন্ট{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  <div class="hk-form-box wide hk-bkash-page">
+    <button type="button" class="hk-modal-close hk-bkash-close" onclick="history.back()" aria-label="বন্ধ">×</button>
+    <div class="hk-bkash-intro" id="bkashIntro"></div>
+    <div class="hk-bkash-bar" id="bkashGuideTitle"></div>
+    <p class="hk-bkash-sub" id="bkashGuideSub"></p>
+    <ol class="hk-bkash-steps" id="bkashSteps"></ol>
+    <div class="hk-bkash-note" id="bkashNotes"></div>
+    <p class="hk-bkash-support" id="bkashSupport"></p>
+    <div class="hk-actions">
+      <a href="/billing/" class="hk-btn hk-btn-orange">মূল পেইজে ফিরে যান</a>
+    </div>
+    <p class="hk-bkash-call" id="bkashCall"></p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s ?? '';
+  return d.innerHTML;
+}
+function looksLikeHtml(s) {
+  return /<\/?[a-z][\s\S]*>/i.test(String(s || ''));
+}
+function richOrText(htmlOrText) {
+  const s = htmlOrText ?? '';
+  return looksLikeHtml(s) ? s : `<p>${esc(s)}</p>`;
+}
+(async () => {
+  try {
+    const cfg = await HK.get('billing-config/');
+    const intro = document.getElementById('bkashIntro');
+    intro.innerHTML = richOrText(cfg.bkash_intro);
+    if (cfg.cid_reference_warning) {
+      intro.innerHTML += `<div class="hk-bkash-warn">${richOrText(cfg.cid_reference_warning)}</div>`;
+    }
+    document.getElementById('bkashGuideTitle').textContent = cfg.bkash_guide_title || '';
+    document.getElementById('bkashGuideSub').textContent = cfg.bkash_guide_subtitle || '';
+
+    const stepsEl = document.getElementById('bkashSteps');
+    (cfg.bkash_payment_steps || []).forEach((step, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="hk-step-badge">Step ${i + 1}</span> ${esc(step)}`;
+      stepsEl.appendChild(li);
+    });
+
+    const notesEl = document.getElementById('bkashNotes');
+    (cfg.bkash_payment_notes || []).forEach(n => {
+      const p = document.createElement('p');
+      if (String(n).includes('CID')) p.className = 'hk-text-red';
+      p.textContent = n;
+      notesEl.appendChild(p);
+    });
+    if (cfg.counter_number_hint) {
+      const p = document.createElement('p');
+      p.textContent = cfg.counter_number_hint;
+      notesEl.appendChild(p);
+    }
+
+    const support = (cfg.support_phones || []).join(', ');
+    if (support) document.getElementById('bkashSupport').textContent = `সাহায্যের জন্য ফোন করুন: ${support}`;
+
+    const phones = cfg.call_phones || [];
+    if (phones.length) {
+      document.getElementById('bkashCall').innerHTML = 'কল করতে ক্লিক করুন: ' +
+        phones.map(p => `<a href="tel:${esc(p)}">${esc(p)}</a>`).join(', ');
+    }
+  } catch (e) {
+    document.getElementById('bkashIntro').innerHTML = `<p class="hk-msg err">${esc(e.message)}</p>`;
+  }
+})();
+</script>
+{% endblock %}

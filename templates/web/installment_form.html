@@ -1,0 +1,397 @@
+{% extends 'web/base.html' %}
+{% block title %}কিস্তিতে বিক্রয় — চুক্তি ফরম{% endblock %}
+{% block content %}
+<div class="win-form-scope">
+  <div class="page-wrapper" style="padding:0;">
+    <div class="outer-card">
+      <div class="card-header">
+        <div class="card-header-title" id="formTitle">কিস্তিতে বিক্রয় চুক্তি ফরম</div>
+        <div class="card-header-sub"><span data-brand-name>দোকান</span> — কিস্তি বিক্রয় মডিউল</div>
+      </div>
+      <div class="card-body">
+        <form id="instForm" novalidate>
+          <input type="hidden" name="contract_id" id="editContractId" value="">
+          <div class="req-notice">
+            <span style="color:#ef4444; font-size:15px;">●</span>
+            লাল (<span style="color:#ef4444; font-weight:700;">*</span>) চিহ্নিত ক্ষেত্রগুলো অবশ্যই পূরণীয়।
+          </div>
+
+          <div class="section-card">
+            <div class="section-legend"><div class="legend-dot"></div><span>ফরম ও ছবি</span></div>
+            <div class="section-body">
+              <div class="form-grid fg-4col">
+                <div class="fl">ফরমের ধরণ</div>
+                <div class="ff">
+                  <select name="form_type" id="formType">
+                    <option value="মোবাইল কিস্তি বিক্রয় ফরম">মোবাইল কিস্তি বিক্রয় ফরম</option>
+                    <option value="সহজ কিস্তিতে পণ্য বিক্রয় ফরম">সহজ কিস্তিতে পণ্য বিক্রয় ফরম</option>
+                    <option value="কিস্তিতে পণ্য বিক্রয়">কিস্তিতে পণ্য বিক্রয়</option>
+                  </select>
+                </div>
+                <div class="fl">সদস্য নাম্বার</div>
+                <div class="ff"><input type="text" name="member_no" maxlength="30" placeholder="সদস্য নং"></div>
+                <div class="fl">চুক্তির তারিখ <span class="req">*</span></div>
+                <div class="ff"><input type="date" name="contract_date" id="contractDate" required></div>
+                <div class="fl">বিদ্যমান ক্রেতা</div>
+                <div class="ff">
+                  <select name="customer" id="custSelect">
+                    <option value="">নতুন ক্রেতা — নিচে নাম/মোবাইল দিন</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-legend"><div class="legend-dot"></div><span>ক্রেতার তথ্য</span></div>
+            <div class="section-body">
+              <div class="form-grid fg-4col">
+                <div class="fl">ক্রেতার নাম <span class="req">*</span></div>
+                <div class="ff"><input type="text" name="cust_name" maxlength="100" placeholder="সম্পূর্ণ নাম"></div>
+                <div class="fl">মোবাইল <span class="req">*</span></div>
+                <div class="ff"><input type="tel" name="cust_phone" maxlength="11" placeholder="01XXXXXXXXX"></div>
+                <div class="fl">পিতার নাম</div>
+                <div class="ff"><input type="text" name="cust_father" maxlength="100"></div>
+                <div class="fl">মাতার নাম</div>
+                <div class="ff"><input type="text" name="cust_mother" maxlength="100"></div>
+                <div class="fl">ঠিকানা</div>
+                <div class="ff" style="grid-column: span 3;"><input type="text" name="cust_address" maxlength="200"></div>
+                <div class="fl">NID নম্বর</div>
+                <div class="ff"><input type="text" name="cust_nid" maxlength="17" inputmode="numeric"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-legend"><div class="legend-dot"></div><span>পণ্যের তথ্য</span></div>
+            <div class="section-body">
+              <div class="form-grid fg-4col">
+                <div class="fl">পণ্যের নাম <span class="req">*</span></div>
+                <div class="ff"><input type="text" name="product_name" required placeholder="যেমন: স্মার্টফোন"></div>
+                <div class="fl">ব্র্যান্ড/মডেল</div>
+                <div class="ff"><input type="text" name="brand_model" placeholder="যেমন: Smart 20"></div>
+                <div class="fl">সিরিয়াল/IMEI</div>
+                <div class="ff"><input type="text" name="serial_code" maxlength="30"></div>
+                <div class="fl">রঙ/ওয়ারেন্টি</div>
+                <div class="ff"><input type="text" name="color_warranty" value="১ বছরের ওয়ারেন্টি"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-legend"><div class="legend-dot"></div><span>টাকার হিসাব</span></div>
+            <div class="section-body">
+              <div class="form-grid fg-4col">
+                <div class="fl">মোট মূল্য (টাকা) <span class="req">*</span></div>
+                <div class="ff"><input type="number" name="total_price" min="0" step="0.01" required oninput="calcInst()"></div>
+                <div class="fl">ডাউন পেমেন্ট</div>
+                <div class="ff"><input type="number" name="down_payment" min="0" step="0.01" value="0" oninput="calcInst()"></div>
+                <div class="fl">বাকি টাকা</div>
+                <div class="ff"><input type="number" name="due_amount" id="due_amount" readonly></div>
+                <div class="fl">কিস্তি সংখ্যা <span class="req">*</span></div>
+                <div class="ff"><input type="number" name="installment_count" min="1" required oninput="calcInst()"></div>
+                <div class="fl">প্রতি কিস্তি</div>
+                <div class="ff"><input type="number" name="installment_amount" id="installment_amount" step="0.01" readonly></div>
+                <div class="fl">কিস্তির ধরন</div>
+                <div class="ff">
+                  <select name="installment_type">
+                    <option value="monthly">মাসিক</option>
+                    <option value="weekly">সাপ্তাহিক</option>
+                    <option value="daily">দৈনিক</option>
+                  </select>
+                </div>
+                <div class="fl">প্রথম কিস্তি তারিখ <span class="req">*</span></div>
+                <div class="ff"><input type="date" name="first_date" id="firstDate" required></div>
+                <div class="fl">শেষ কিস্তি তারিখ</div>
+                <div class="ff"><input type="date" name="last_date" id="lastDate"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-legend"><div class="legend-dot"></div><span>জামিনদারের তথ্য (ঐচ্ছিক)</span></div>
+            <div class="section-body">
+              <div class="form-grid fg-4col">
+                <div class="fl">জামিনদারের নাম</div>
+                <div class="ff"><input type="text" name="guar_name" maxlength="100"></div>
+                <div class="fl">মোবাইল</div>
+                <div class="ff"><input type="tel" name="guar_phone" maxlength="11"></div>
+                <div class="fl">ঠিকানা</div>
+                <div class="ff" style="grid-column: span 3;"><input type="text" name="guar_address" maxlength="200"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btnSave">সংরক্ষণ করুন</button>
+            <button type="button" class="btn btn-secondary" id="btnReset" style="display:none">নতুন ফরম</button>
+            <a href="/installments/" class="btn btn-secondary" style="text-decoration:none;">তালিকায় ফিরুন</a>
+          </div>
+          <div id="result" style="margin-top:12px;"></div>
+        </form>
+      </div>
+      <div class="card-footer"><span data-brand-name>দোকান</span> — কিস্তি বিক্রয় মডিউল</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const resultEl = document.getElementById('result');
+let customerAc = null;
+let customersCache = [];
+
+const instContractCols = [
+  { key: 'receipt_no', label: 'রশিদ নং' },
+  { key: 'member_no', label: 'সদস্য নং' },
+  { key: 'customer_name', label: 'ক্রেতা' },
+  { key: 'form_type', label: 'ফরম' },
+  { key: 'contract_date', label: 'তারিখ', render: r => HKPage.fmtDate(r.contract_date) },
+  { key: 'total_price', label: 'মোট', render: r => HKPage.fmtRecordAmount(r, { totalKey: 'total_price', scheduleField: 'total_price', linesKey: 'product_lines' }) },
+  { key: 'status', label: 'অবস্থা', type: 'status' },
+  { key: 'remaining_due', label: 'বাকি', render: r => Number(r.remaining_due||0).toFixed(2) },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#instForm .form-actions',
+  anchorEl: document.querySelector('.outer-card'),
+  title: 'সকল কিস্তি চুক্তি',
+  apiPath: 'installment-contracts/',
+  columns: instContractCols,
+  perm: 'installment',
+  pageSize: 100,
+  wide: true,
+  filters: {
+    dates: true,
+    custom: [{ param: 'form_type', options: [
+      { value: '', label: 'সকল ফরম' },
+      { value: 'মোবাইল কিস্তি বিক্রয় ফরম', label: 'মোবাইল' },
+      { value: 'সহজ কিস্তিতে পণ্য বিক্রয় ফরম', label: 'সহজ কিস্তি' },
+      { value: 'কিস্তিতে পণ্য বিক্রয়', label: 'পণ্য বিক্রয়' },
+    ] }],
+  },
+  tableOpts: { actions: true },
+  onEdit: id => loadContractForEdit(id),
+});
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function calcInst() {
+  const f = document.getElementById('instForm');
+  const total = parseFloat(f.total_price.value) || 0;
+  const down = parseFloat(f.down_payment.value) || 0;
+  const count = parseInt(f.installment_count.value) || 0;
+  const due = Math.max(0, total - down);
+  f.due_amount.value = due || '';
+  f.installment_amount.value = (count > 0 && due > 0) ? (due / count).toFixed(2) : '';
+}
+
+function showMsg(html, ok) {
+  resultEl.innerHTML = `<div class="req-notice" style="${ok ? 'background:#e6f4ea;border-color:#81c995;color:#137333;' : ''}">${html}</div>`;
+}
+
+function resetForm() {
+  const f = document.getElementById('instForm');
+  f.reset();
+  document.getElementById('editContractId').value = '';
+  document.getElementById('contractDate').value = todayStr();
+  document.getElementById('firstDate').value = todayStr();
+  f.color_warranty.value = '১ বছরের ওয়ারেন্টি';
+  f.down_payment.value = '0';
+  document.getElementById('formTitle').textContent = 'কিস্তিতে বিক্রয় চুক্তি ফরম';
+  document.getElementById('btnSave').textContent = 'সংরক্ষণ করুন';
+  document.getElementById('btnReset').style.display = 'none';
+  if (customerAc) customerAc.clear();
+  calcInst();
+  showMsg('', true);
+  resultEl.innerHTML = '';
+}
+
+async function loadCustomers() {
+  const data = await HK.get('customers/?page_size=500');
+  customersCache = data.results || data;
+  const sel = document.getElementById('custSelect');
+  sel.innerHTML = '<option value="">নতুন ক্রেতা — নিচে নাম/মোবাইল দিন</option>';
+  customersCache.forEach(x => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    const phone = x.phone ? ` · ${x.phone}` : '';
+    o.textContent = `${x.name}${phone}`;
+    o.dataset.name = x.name || '';
+    o.dataset.phone = x.phone || '';
+    o.dataset.father = x.father_name || '';
+    o.dataset.mother = x.mother_name || '';
+    o.dataset.address = x.address || '';
+    o.dataset.nid = x.nid || '';
+    o.dataset.member = x.member_no || '';
+    sel.appendChild(o);
+  });
+  customerAc = HKPage.mountAutocompleteSelect(sel, {
+    placeholder: 'ক্রেতা খুঁজুন…',
+    sheetTitle: 'ক্রেতা নির্বাচন',
+    emptyText: 'কোনো ক্রেতা পাওয়া যায়নি',
+    picker: 'auto',
+    newItemHref: '/customers/new/',
+    newItemLabel: '+ নতুন ক্রেতা যোগ করুন',
+  });
+  sel.addEventListener('change', () => {
+    const opt = sel.selectedOptions[0];
+    if (!opt || !opt.value) return;
+    const f = document.getElementById('instForm');
+    f.cust_name.value = opt.dataset.name || '';
+    f.cust_phone.value = opt.dataset.phone || '';
+    f.cust_father.value = opt.dataset.father || '';
+    f.cust_mother.value = opt.dataset.mother || '';
+    f.cust_address.value = opt.dataset.address || '';
+    f.cust_nid.value = opt.dataset.nid || '';
+    if (opt.dataset.member) f.member_no.value = opt.dataset.member;
+  });
+}
+
+async function loadContractForEdit(id) {
+  try {
+    showMsg('লোড হচ্ছে…', true);
+    const c = await HK.get(`installment-contracts/${id}/`);
+    const lines = c.product_lines || [];
+    if (lines.length) {
+      window.location.href = `/installments/sale/?id=${id}`;
+      return;
+    }
+    const f = document.getElementById('instForm');
+    document.getElementById('editContractId').value = c.id;
+    f.form_type.value = c.form_type || f.form_type.options[0].value;
+    f.member_no.value = c.member_no || '';
+    f.contract_date.value = c.contract_date || todayStr();
+    if (c.customer) {
+      HKPage.setAutocompleteSelectValue(document.getElementById('custSelect'), String(c.customer), c.customer_name || '');
+      f.customer.value = c.customer;
+    }
+    f.cust_name.value = c.customer_name || '';
+    f.cust_phone.value = c.customer_phone || '';
+    f.cust_address.value = c.customer_address || '';
+    const info = c.product_info || {};
+    f.product_name.value = info.product_name || '';
+    f.brand_model.value = info.brand_model || '';
+    f.serial_code.value = info.serial_code || '';
+    f.color_warranty.value = info.color_warranty || '১ বছরের ওয়ারেন্টি';
+    const sched = c.schedule || {};
+    f.total_price.value = sched.total_price ?? c.total_price ?? '';
+    f.down_payment.value = sched.down_payment ?? 0;
+    f.installment_count.value = sched.installment_count || '';
+    f.installment_type.value = sched.installment_type || 'monthly';
+    f.first_date.value = sched.first_date || todayStr();
+    f.last_date.value = sched.last_date || '';
+    calcInst();
+    document.getElementById('formTitle').textContent = `চুক্তি সম্পাদনা #${c.receipt_no || c.id}`;
+    document.getElementById('btnSave').textContent = 'আপডেট করুন';
+    document.getElementById('btnReset').style.display = '';
+    showMsg('চুক্তি লোড হয়েছে — পরিবর্তন করে আপডেট করুন', true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (ex) {
+    showMsg(ex.message, false);
+  }
+}
+
+document.getElementById('btnReset')?.addEventListener('click', resetForm);
+
+document.getElementById('instForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!HK.auth.isLoggedIn()) { window.location.href = '/login/'; return; }
+  const f = e.target;
+  showMsg('সংরক্ষণ হচ্ছে...', true);
+  try {
+    let customerId = f.customer.value ? Number(f.customer.value) : null;
+    if (!customerId) {
+      if (!f.cust_name.value.trim() || !f.cust_phone.value.trim()) {
+        throw new Error('বিদ্যমান ক্রেতা নির্বাচন করুন অথবা নতুন ক্রেতার নাম+মোবাইল দিন');
+      }
+      const custBody = {
+        name: f.cust_name.value.trim(),
+        phone: f.cust_phone.value.trim(),
+        father_name: f.cust_father.value,
+        mother_name: f.cust_mother.value,
+        address: f.cust_address.value,
+        nid: f.cust_nid.value,
+        member_no: f.member_no.value,
+      };
+      if (f.guar_name.value || f.guar_phone.value || f.guar_address.value) {
+        custBody.guarantor_info = [f.guar_name.value, f.guar_phone.value, f.guar_address.value].filter(Boolean).join(' · ');
+      }
+      const cust = await HK.post('customers/', custBody);
+      customerId = cust.id;
+    } else if (f.cust_name.value || f.cust_phone.value || f.cust_address.value || f.guar_name.value) {
+      try {
+        const patch = {
+          name: f.cust_name.value || undefined,
+          phone: f.cust_phone.value || undefined,
+          father_name: f.cust_father.value || undefined,
+          mother_name: f.cust_mother.value || undefined,
+          address: f.cust_address.value || undefined,
+          nid: f.cust_nid.value || undefined,
+          member_no: f.member_no.value || undefined,
+        };
+        if (f.guar_name.value || f.guar_phone.value || f.guar_address.value) {
+          patch.guarantor_info = [f.guar_name.value, f.guar_phone.value, f.guar_address.value].filter(Boolean).join(' · ');
+        }
+        await HK.patch(`customers/${customerId}/`, patch);
+      } catch (_) { /* non-blocking */ }
+    }
+
+    const total = Number(f.total_price.value || 0);
+    const count = Number(f.installment_count.value || 0);
+    const due = Number(f.due_amount.value || 0);
+    const instAmt = Number(f.installment_amount.value || 0);
+    if (!f.product_name.value.trim()) throw new Error('পণ্যের নাম দিন');
+    if (!total || total <= 0) throw new Error('মোট মূল্য ০ এর বেশি হতে হবে');
+    if (!count || count < 1) throw new Error('কিস্তি সংখ্যা অন্তত ১ দিন');
+    if (!due || due <= 0) throw new Error('বাকি টাকা ০ এর বেশি হতে হবে');
+    if (!instAmt || instAmt <= 0) throw new Error('প্রতি কিস্তির পরিমাণ ০ এর বেশি হতে হবে');
+    if (!f.first_date.value) throw new Error('প্রথম কিস্তির তারিখ দিন');
+    if (!f.contract_date.value) throw new Error('চুক্তির তারিখ দিন');
+
+    const body = {
+      customer: customerId,
+      member_no: f.member_no.value,
+      form_type: f.form_type.value,
+      contract_date: f.contract_date.value,
+      product_name: f.product_name.value.trim(),
+      brand_model: f.brand_model.value,
+      serial_code: f.serial_code.value,
+      color_warranty: f.color_warranty.value,
+      total_price: total,
+      down_payment: Number(f.down_payment.value || 0),
+      due_amount: due,
+      installment_count: count,
+      installment_amount: instAmt,
+      installment_type: f.installment_type.value || 'monthly',
+      first_date: f.first_date.value,
+    };
+    if (f.last_date.value) body.last_date = f.last_date.value;
+
+    const editId = document.getElementById('editContractId').value;
+    const res = editId
+      ? await HK.patch(`installment-contracts/${editId}/`, body)
+      : await HK.post('installment-contracts/', body);
+
+    showMsg(`চুক্তি #${res.id} (${res.receipt_no || ''}) সফলভাবে ${editId ? 'আপডেট' : 'তৈরি'} হয়েছে!`, true);
+    resetForm();
+    recordsPanel.reload();
+  } catch (ex) {
+    showMsg(ex.message, false);
+  }
+});
+
+if (!HK.auth.isLoggedIn()) window.location.href = '/login/';
+else {
+  document.getElementById('contractDate').value = todayStr();
+  document.getElementById('firstDate').value = todayStr();
+  loadCustomers().then(() => {
+    const qs = new URLSearchParams(location.search);
+    const id = qs.get('edit') || qs.get('id');
+    if (id) loadContractForEdit(id);
+  }).catch(ex => showMsg(ex.message, false));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,44 @@
+{# Global Add Credit modal — topbar + subscriptions page #}
+<div id="creditModal" class="hk-modal" hidden>
+  <div class="hk-modal-backdrop" data-close></div>
+  <div class="hk-modal-box hk-credit-modal-box">
+    <div class="hk-modal-head">
+      <h3>ক্রেডিট যোগ করুন</h3>
+      <button type="button" class="hk-modal-close" data-close aria-label="বন্ধ">×</button>
+    </div>
+    <div class="hk-modal-body">
+      <form id="creditForm" class="hk-credit-form">
+        <div class="hk-form-grid hk-g4 hk-credit-form-grid">
+          <div class="hk-label">পরিমাণ (টাকা)<span class="hk-req">*</span></div>
+          <div class="hk-field">
+            <input type="number" name="amount" min="50" step="1" required placeholder="যেমন: ৫০০">
+          </div>
+
+          <div class="hk-label">পেমেন্ট মাধ্যম<span class="hk-req">*</span></div>
+          <div class="hk-field hk-pay-methods">
+            <label class="hk-pay-opt"><input type="radio" name="payment_method" value="bkash" checked> bKash</label>
+            <label class="hk-pay-opt" id="optNagad"><input type="radio" name="payment_method" value="nagad"> Nagad</label>
+            <label class="hk-pay-opt" id="optRocket"><input type="radio" name="payment_method" value="rocket"> Rocket</label>
+          </div>
+
+          <div id="payTutorial" class="hk-sub-tutorial" hidden></div>
+
+          <div class="hk-label">ট্রানজেকশন আইডি<span class="hk-req">*</span></div>
+          <div class="hk-field">
+            <input name="transaction_reference" required maxlength="80" placeholder="TrxID">
+          </div>
+
+          <div class="hk-label">যে নম্বর থেকে পাঠিয়েছেন</div>
+          <div class="hk-field">
+            <input name="sender_mobile" maxlength="15" placeholder="01XXXXXXXXX">
+          </div>
+        </div>
+        <div class="hk-actions hk-credit-form-actions">
+          <button type="submit" class="hk-btn hk-btn-green">অনুরোধ পাঠান</button>
+          <button type="button" class="hk-btn hk-btn-outline" data-close>বন্ধ</button>
+        </div>
+        <div id="creditMsg" class="hk-msg" hidden style="display:none"></div>
+      </form>
+    </div>
+  </div>
+</div>

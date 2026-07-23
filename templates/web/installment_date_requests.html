@@ -1,0 +1,41 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল কিস্তির নোট{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  {% include 'web/includes/hk_breadcrumb.html' with title='সকল কিস্তির নোট' %}
+  <div class="hk-form-box wide">
+    <div class="hk-form-title">সকল কিস্তির নোট</div>
+    <div class="hk-form-body"><div id="noteTable"></div></div>
+  </div>
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/installments/date-request/" class="hk-btn hk-btn-blue">নতুন নোট</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+HKPage.mountEntityCards('noteTable', {
+  apiPath: 'installment-date-requests/',
+  empty: 'কোনো নোট নেই।',
+  mapItem: (r) => ({
+    id: r.id,
+    title: r.customer_name || 'ক্রেতা',
+    meta: HKPage.fmtDate(r.date || r.created_at),
+    subtitle: r.status_display || r.status || 'নোট',
+    badge: r.status_display || 'নোট',
+    badgeOn: true,
+    desc: r.description || '',
+    cta: { key: 'edit', label: 'সম্পাদনা' },
+    actions: [{ key: 'edit', label: 'Edit', icon: 'pencil' }],
+    stats: [
+      { label: 'তারিখ', value: HKPage.fmtDate(r.date || r.created_at) },
+      { label: 'ক্রেতা', value: r.customer_name || '—' },
+      { label: 'আইডি', value: String(r.id), accent: true },
+    ],
+  }),
+  onAction: (key, id) => {
+    if (key === 'edit') window.location.href = `/installments/date-request/?id=${id}`;
+  },
+});
+</script>
+{% endblock %}

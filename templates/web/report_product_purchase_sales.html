@@ -1,0 +1,128 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্যের ক্রয় এবং বিক্রয় রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="repeat" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ক্রয়-বিক্রয়</h1>
+        <p class="hk-inv-hero-sub">পণ্য অনুযায়ী ক্রয় ও বিক্রয় লেনদেন দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="filterForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">ফিল্টার</span>
+          <p class="hk-form-subtitle">তারিখ ও পণ্য দিয়ে অনুসন্ধান করুন</p>
+        </div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="ক্রয়-বিক্রয় ফিল্টার">
+          <label class="hk-inv-label" for="dateFrom">শুরুর তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" id="dateFrom" required>
+          </div>
+          <label class="hk-inv-label" for="dateTo">শেষের তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" id="dateTo" required>
+          </div>
+          <span class="hk-inv-label">ধরন</span>
+          <div class="hk-inv-control">
+            <label class="hk-inline-check" style="width:auto;margin-right:0.75rem">
+              <input type="checkbox" id="chkPurchase" checked>
+              <span>ক্রয়</span>
+            </label>
+            <label class="hk-inline-check" style="width:auto">
+              <input type="checkbox" id="chkSale" checked>
+              <span>বিক্রয়</span>
+            </label>
+          </div>
+          <label class="hk-inv-label" for="selCustomer">ক্রেতা</label>
+          <div class="hk-inv-control">
+            <select id="selCustomer"><option value="all">সকল ক্রেতা</option></select>
+          </div>
+          <label class="hk-inv-label" for="selProduct">পণ্য</label>
+          <div class="hk-inv-control">
+            <select id="selProduct"><option value="all">সকল পণ্য</option></select>
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="search" class="h-4 w-4"></i>
+            অনুসন্ধান
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">ফলাফল</span>
+        <p class="hk-form-subtitle">ক্রয় ও বিক্রয় লেনদেন</p>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="repTable"><p class="hk-dt-empty">অনুসন্ধান করে ফলাফল দেখুন।</p></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+document.getElementById('dateFrom').value = monthStart.toISOString().slice(0, 10);
+document.getElementById('dateTo').value = new Date().toISOString().slice(0, 10);
+Promise.all([
+  HK.get('customers/?page_size=500'),
+  HK.get('products/?page_size=500'),
+]).then(([c, p]) => {
+  (c.results || c).forEach((x) => {
+    document.getElementById('selCustomer').innerHTML += `<option value="${x.id}">${x.name}</option>`;
+  });
+  (p.results || p).forEach((x) => {
+    document.getElementById('selProduct').innerHTML += `<option value="${x.id}">${x.name}</option>`;
+  });
+}).catch(() => {});
+
+document.getElementById('filterForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = new URLSearchParams({
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+    customer: document.getElementById('selCustomer').value,
+    product: document.getElementById('selProduct').value,
+    include_purchase: document.getElementById('chkPurchase').checked,
+    include_sale: document.getElementById('chkSale').checked,
+  }).toString();
+  try {
+    const d = await HK.get(`reports/product-purchase-sales/?${q}`);
+    const rows = d.rows || [];
+    const host = document.getElementById('repTable');
+    if (!rows.length) {
+      host.innerHTML = '<p class="hk-dt-empty">কোনো লেনদেন নেই।</p>';
+      return;
+    }
+    let html = '<div class="hk-dt-scroll"><table class="hk-dt-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>পণ্য</th><th>পরিমাণ</th><th>দর</th><th>মোট</th><th>পক্ষ</th></tr></thead><tbody>';
+    rows.forEach((r) => {
+      html += `<tr><td>${HKPage.fmtDate(r.date)}</td><td>${HKPage._escHtml(r.type)}</td><td>${HKPage._escHtml(r.product_name)}</td><td>${Number(r.qty).toFixed(2)}</td><td>${Number(r.unit_price).toFixed(2)}</td><td>${Number(r.total).toFixed(2)}</td><td>${HKPage._escHtml(r.party)}</td></tr>`;
+    });
+    host.innerHTML = html + '</tbody></table></div>';
+  } catch (ex) {
+    HKPage.toast(ex.message, false);
+  }
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,329 @@
+{% extends 'web/base.html' %}
+{% block title %}পণ্য ক্রয়{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-purchase-form">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="shopping-bag" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">পণ্য ক্রয়</h1>
+        <p class="hk-inv-hero-sub">সরবরাহকারী থেকে পণ্য ক্রয় — SCAN করলে পণ্য নির্বাচন হয়ে যাবে</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="purchaseForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন ক্রয়</span>
+          <p class="hk-form-subtitle">তথ্য ও পণ্য লাইন পূরণ করে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="ক্রয়ের সাধারণ তথ্য">
+          <label class="hk-inv-label" for="purDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="date" id="purDate" required>
+          </div>
+          <label class="hk-inv-label" for="supSelect">সরবরাহকারী</label>
+          <div class="hk-inv-control">
+            <select name="supplier" id="supSelect"></select>
+            <a href="/suppliers/new/" class="hk-btn hk-btn-blue hk-btn-sm" title="সরবরাহকারী যোগ">+</a>
+          </div>
+
+          <label class="hk-inv-label" for="payType">পেমেন্ট ধরন</label>
+          <div class="hk-inv-control">
+            <select name="payment_type" id="payType">
+              <option value="credit">বাকি</option>
+              <option value="cash">নগদ</option>
+            </select>
+          </div>
+          <label class="hk-inv-label" for="paidAmt">পরিশোধিত</label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.01" name="paid" id="paidAmt" value="0" inputmode="decimal">
+          </div>
+        </div>
+
+        <div class="hk-inv-block">
+          <div class="hk-inv-block-head">পণ্য যুক্ত করুন</div>
+          <div class="hk-inv-block-body">
+            <div class="hk-line-wrap">
+              <table class="hk-line-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>পণ্য<span class="hk-req">*</span></th>
+                    <th>ব্যাচ</th>
+                    <th>পরিমাণ<span class="hk-req">*</span></th>
+                    <th>ক্রয় মূল্য<span class="hk-req">*</span></th>
+                    <th>ভ্যাট</th>
+                    <th>বিক্রয় মূল্য</th>
+                    <th>মেয়াদ</th>
+                    <th>মোট</th>
+                    <th style="width:40px"></th>
+                  </tr>
+                </thead>
+                <tbody id="lineRowsDesk"></tbody>
+              </table>
+            </div>
+            <div class="hk-line-footer">
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button type="button" id="btnAddRow" class="hk-btn hk-btn-green">+ পণ্য যোগ করুন</button>
+              </div>
+              <div class="hk-line-total-box">
+                <span>মোট ক্রয়:</span>
+                <strong id="grandTotal">0.00</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const msg = document.getElementById('hkMsg');
+const form = document.getElementById('purchaseForm');
+let products = [];
+let batches = [];
+let supplierAc = null;
+let lineFormset = null;
+
+document.getElementById('purDate').valueAsDate = new Date();
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#purchaseForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল ক্রয়',
+  apiPath: 'purchases/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'invoice_no', label: 'ইনভয়েস', render: (r) => r.invoice_no || `#${r.id}` },
+    { key: 'supplier_name', label: 'সরবরাহকারী', render: (r) => r.supplier_name || '—' },
+    { key: 'total', label: 'মোট', render: (r) => HKPage.fmtRecordAmount(r, { totalKey: 'total', linesKey: 'line_items' }) },
+    { key: 'paid', label: 'পরিশোধ', render: (r) => Number(r.paid).toFixed(2) },
+    { key: 'due', label: 'বাকি', render: (r) => Number(r.due).toFixed(2) },
+    { key: 'payment_type', label: 'ধরন', render: (r) => (r.payment_type === 'credit' ? 'বাকি' : 'নগদ') },
+  ],
+  perm: 'purchase_form',
+  pageSize: 100,
+  bindSubmit: false,
+  filters: {
+    dates: true,
+    custom: [{
+      param: 'payment_type',
+      label: 'ধরন',
+      options: [
+        { value: '', label: 'সকল ক্রয়' },
+        { value: 'credit', label: 'বাকি ক্রয়' },
+        { value: 'cash', label: 'নগদ ক্রয়' },
+      ],
+    }],
+  },
+  print: true,
+  tableOpts: { actions: false },
+});
+if (new URLSearchParams(location.search).get('records') === '1') recordsPanel?.open();
+
+async function loadOptions() {
+  const [sup, prod, bat] = await Promise.all([
+    HK.get('suppliers/?page_size=500'),
+    HK.get('products/?page_size=500'),
+    HK.get('batch-masters/?page_size=500'),
+  ]);
+  products = (prod.results || prod).map((p) => ({
+    id: p.id, name: p.name, unit: p.unit_name || '—', price: p.purchase_price || 0,
+  }));
+  batches = bat.results || bat;
+  const supSelect = document.getElementById('supSelect');
+  supSelect.innerHTML = '';
+  (sup.results || sup).forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    o.textContent = x.name;
+    supSelect.appendChild(o);
+  });
+  supplierAc = HKPage.mountAutocompleteSelect(supSelect, {
+    placeholder: 'সরবরাহকারী খুঁজুন…',
+    sheetTitle: 'সরবরাহকারী নির্বাচন',
+    emptyText: 'কোনো সরবরাহকারী পাওয়া যায়নি',
+    picker: 'auto',
+  });
+  initLineFormset();
+  lineFormset.addRow();
+}
+
+function productOptions(selected = '') {
+  let h = '<option value="">পণ্য নির্বাচন</option>';
+  products.forEach((p) => {
+    h += `<option value="${p.id}" data-unit="${p.unit}" data-price="${p.price}"${p.id == selected ? ' selected' : ''}>${p.name}</option>`;
+  });
+  return h;
+}
+function batchOptions(selected = '') {
+  let h = '<option value="">—</option>';
+  batches.forEach((b) => {
+    h += `<option value="${b.id}"${b.id == selected ? ' selected' : ''}>${b.name}</option>`;
+  });
+  return h;
+}
+
+function calcRowRoot(root) {
+  const qty = parseFloat(root.querySelector('.ln-qty')?.value) || 0;
+  const price = parseFloat(root.querySelector('.ln-price')?.value) || 0;
+  const vat = parseFloat(root.querySelector('.ln-vat')?.value) || 0;
+  const total = qty * price + vat;
+  const totalEl = root.querySelector('.ln-total');
+  if (totalEl) totalEl.textContent = total.toFixed(2);
+  return total;
+}
+
+function updateGrandTotal() {
+  let sum = 0;
+  (lineFormset?.readLineRoots?.() || lineFormset?.activeRoots?.() || []).forEach((root) => {
+    sum += calcRowRoot(root);
+  });
+  document.getElementById('grandTotal').textContent = sum.toFixed(2);
+}
+
+function onProductLineChange(row, e) {
+  const opt = e.target.selectedOptions?.[0];
+  const r = row.deskEl;
+  const unit = r.querySelector('.ln-unit');
+  const price = r.querySelector('.ln-price');
+  if (unit) unit.textContent = opt?.dataset.unit || '—';
+  if (price && opt?.dataset.price && !Number(price.value)) price.value = opt.dataset.price;
+  updateGrandTotal();
+}
+
+function initLineFormset() {
+  lineFormset = HKPage.createDualLineFormset({
+    deskBody: '#lineRowsDesk',
+    tableOnly: true,
+    minRows: 1,
+    onChange: updateGrandTotal,
+    renderDesk: (n, data = {}) => `
+      <td class="ln-no">${n}</td>
+      <td><select class="ln-product" required>${productOptions(data.product || '')}</select></td>
+      <td><select class="ln-batch">${batchOptions(data.batch || '')}</select></td>
+      <td><input type="number" class="ln-qty" step="0.001" min="0" placeholder="0" value="${data.qty || ''}"><span class="hk-row-unit ln-unit">—</span></td>
+      <td><input type="number" class="ln-price" step="0.01" min="0" value="${data.unit_price ?? '0.00'}"></td>
+      <td><input type="number" class="ln-vat" step="0.01" min="0" value="${data.vat_amount ?? '0'}"></td>
+      <td><input type="number" class="ln-sale" step="0.01" min="0" value="${data.sale_price || ''}" placeholder="0"></td>
+      <td><input type="date" class="ln-expiry" value="${data.expiry_date || ''}"></td>
+      <td class="hk-row-total ln-total">0.00</td>
+      <td style="text-align:center"><button type="button" class="hk-line-remove ln-remove" aria-label="মুছুন">×</button></td>`,
+    bindRow(row) {
+      const root = row.deskEl;
+      root.querySelector('.ln-product')?.addEventListener('change', (e) => onProductLineChange(row, e));
+      root.querySelectorAll('.ln-qty,.ln-price,.ln-vat,.ln-sale,.ln-expiry,.ln-batch').forEach((el) => {
+        el.addEventListener('input', () => {
+          calcRowRoot(root);
+          updateGrandTotal();
+        });
+        el.addEventListener('change', updateGrandTotal);
+      });
+    },
+    afterAdd(row) {
+      const root = row.deskEl;
+      const sel = root.querySelector('.ln-product');
+      if (sel) HKPage.mountLineProductAc(sel);
+      const opt = sel?.selectedOptions[0];
+      const unit = root.querySelector('.ln-unit');
+      if (unit && opt) unit.textContent = opt.dataset.unit || '—';
+      calcRowRoot(root);
+    },
+  });
+}
+
+document.getElementById('btnAddRow')?.addEventListener('click', () => lineFormset?.addRow());
+document.getElementById('btnClearRows')?.addEventListener('click', () => {
+  lineFormset?.clear();
+  lineFormset?.addRow();
+  updateGrandTotal();
+});
+
+document.getElementById('payType').addEventListener('change', (e) => {
+  const paid = document.getElementById('paidAmt');
+  if (e.target.value === 'cash') {
+    paid.value = document.getElementById('grandTotal').textContent;
+  } else {
+    paid.value = '0';
+  }
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = HKPage.formData(e.target);
+  const lines = [];
+  HKPage.collectFormsetLineRoots(lineFormset).forEach((root) => {
+    const product = root.querySelector('.ln-product')?.value;
+    const qty = root.querySelector('.ln-qty')?.value;
+    const unit_price = root.querySelector('.ln-price')?.value;
+    if (!product || !qty || Number(qty) <= 0 || !unit_price || Number(unit_price) <= 0) return;
+    const lineTotal = calcRowRoot(root);
+    lines.push({
+      product: Number(product),
+      batch: root.querySelector('.ln-batch')?.value ? Number(root.querySelector('.ln-batch').value) : null,
+      qty: Number(qty),
+      unit_price: Number(unit_price),
+      vat_amount: Number(root.querySelector('.ln-vat')?.value || 0),
+      sale_price: Number(root.querySelector('.ln-sale')?.value || 0),
+      expiry_date: root.querySelector('.ln-expiry')?.value || null,
+      total: lineTotal,
+    });
+  });
+  if (!lines.length) {
+    HKPage.msg(msg, 'অন্তত একটি পণ্য নির্বাচন করে পরিমাণ ও মূল্য দিন', false);
+    return;
+  }
+  const total = lines.reduce((s, l) => s + l.total, 0);
+  if (total <= 0) {
+    HKPage.msg(msg, 'ক্রয়ের মোট পরিমাণ ০ এর বেশি হতে হবে', false);
+    return;
+  }
+  const paid = Number(fd.paid || 0);
+  const body = {
+    date: fd.date,
+    supplier: fd.supplier ? Number(fd.supplier) : null,
+    payment_type: fd.payment_type || 'credit',
+    paid,
+    total,
+    due: Math.max(total - paid, 0),
+    lines,
+  };
+  try {
+    await HK.post('purchases/', body);
+    HKPage.msg(msg, `${lines.length} টি পণ্য সহ ক্রয় সংরক্ষণ হয়েছে!`, true);
+    lineFormset.clear();
+    lineFormset.addRow();
+    updateGrandTotal();
+    if (supplierAc) supplierAc.clear();
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+if (!HK.auth.isLoggedIn()) window.location.href = '/login/';
+else loadOptions().catch((ex) => HKPage.msg(msg, ex.message, false));
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

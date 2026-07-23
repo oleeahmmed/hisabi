@@ -1,0 +1,61 @@
+{# Mobile bottom navigation — frequent actions (lg+ hidden) #}
+<nav id="hk-bottom-nav" class="hk-bottom-nav lg:hidden" aria-label="মোবাইল মেনু">
+  <a href="/dashboard/" class="hk-bn-item" data-bn="dashboard" data-bn-module="core" title="হোম">
+    <i data-lucide="house"></i>
+    <span>হোম</span>
+  </a>
+  <a href="/sales/new/" class="hk-bn-item" data-bn="sale" data-bn-module="sales" title="বিক্রয়">
+    <i data-lucide="shopping-cart"></i>
+    <span>বিক্রয়</span>
+  </a>
+  <a href="/installments/sale/" class="hk-bn-item" data-bn="installment" data-bn-module="installment" title="কিস্তিতে বিক্রয়">
+    <i data-lucide="clipboard-list"></i>
+    <span>কিস্তি বিক্রয়</span>
+  </a>
+  <a href="/products/new/" class="hk-bn-item" data-bn="product" data-bn-module="stock" title="পণ্য যোগ">
+    <i data-lucide="package-plus"></i>
+    <span>পণ্য</span>
+  </a>
+  <button type="button" class="hk-bn-item" id="hk-bn-more" data-bn-module="core" aria-expanded="false" aria-controls="hk-bn-sheet" title="আরো">
+    <i data-lucide="layout-grid"></i>
+    <span>আরো</span>
+  </button>
+</nav>
+
+<div id="hk-bn-backdrop" class="hk-bn-backdrop lg:hidden" hidden></div>
+<div id="hk-bn-sheet" class="hk-bn-sheet lg:hidden" role="dialog" aria-label="আরো মেনু" hidden>
+  <div class="hk-bn-sheet-handle" aria-hidden="true"></div>
+  <p class="hk-bn-sheet-title">ঘনঘন ব্যবহারের মেনু</p>
+  <div class="hk-bn-sheet-grid">
+    <a href="/purchases/new/" class="hk-bn-sheet-link" data-bn="purchase" data-bn-module="purchase">
+      <i data-lucide="truck"></i><span>ক্রয়</span>
+    </a>
+    <a href="/installments/manage/" class="hk-bn-sheet-link" data-bn="inst_manage" data-bn-module="installment">
+      <i data-lucide="hand-coins"></i><span>কিস্তি আদায়</span>
+    </a>
+    <a href="/reports/" class="hk-bn-sheet-link" data-bn="reports" data-bn-module="reports">
+      <i data-lucide="bar-chart-3"></i><span>রিপোর্ট</span>
+    </a>
+    <a href="/customers/new/" class="hk-bn-sheet-link" data-bn="customer" data-bn-module="sales">
+      <i data-lucide="user-plus"></i><span>ক্রেতা যোগ</span>
+    </a>
+    <a href="/sales/due/" class="hk-bn-sheet-link" data-bn="sale_due" data-bn-module="sales">
+      <i data-lucide="hand-coins"></i><span>বাকি আদায়</span>
+    </a>
+    <a href="/suppliers/new/" class="hk-bn-sheet-link" data-bn="supplier" data-bn-module="purchase">
+      <i data-lucide="factory"></i><span>সরবরাহকারী</span>
+    </a>
+    <a href="/installments/today/" class="hk-bn-sheet-link" data-bn="inst_today" data-bn-module="installment">
+      <i data-lucide="calendar-check"></i><span>আজকের কিস্তি</span>
+    </a>
+    <a href="/expenses/entry/" class="hk-bn-sheet-link" data-bn="expense" data-bn-module="expense">
+      <i data-lucide="wallet"></i><span>খরচ এন্ট্রি</span>
+    </a>
+    <a href="/subscriptions/" class="hk-bn-sheet-link" data-bn="subscriptions" data-bn-module="billing">
+      <i data-lucide="credit-card"></i><span>ক্রেডিট / বিল</span>
+    </a>
+    <a href="/settings/modules/" class="hk-bn-sheet-link" data-bn="modules" data-bn-module="core">
+      <i data-lucide="settings-2"></i><span>মেনু সেটআপ</span>
+    </a>
+  </div>
+</div>

@@ -1,0 +1,186 @@
+{% extends 'web/base.html' %}
+{% block title %}সিস্টেম ইউজার{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form" id="adminUsersPage" hidden>
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='সিস্টেম ইউজার' %}</div>
+
+  <form id="userForm">
+    <input type="hidden" name="id" id="editUserId" value="">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='নতুন ইউজার তৈরি' title_id='userFormTitle' %}
+      <div class="hk-form-body">
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">ইউজারনেম<span class="hk-req">*</span></div>
+          <div class="hk-field"><input name="username" required autocomplete="off"></div>
+          <div class="hk-label">নাম</div>
+          <div class="hk-field"><input name="first_name"></div>
+
+          <div class="hk-label">মোবাইল</div>
+          <div class="hk-field"><input name="phone" maxlength="11" placeholder="01XXXXXXXXX"></div>
+          <div class="hk-label">ইমেইল</div>
+          <div class="hk-field"><input type="email" name="email"></div>
+
+          <div class="hk-label">সদস্য আইডি</div>
+          <div class="hk-field"><input name="member_id"></div>
+          <div class="hk-label">ডিফল্ট দোকান</div>
+          <div class="hk-field">
+            <select name="default_shop" id="shopSelect">
+              <option value="">— বাছুন —</option>
+            </select>
+          </div>
+
+          <div class="hk-label">পাসওয়ার্ড</div>
+          <div class="hk-field hk-col-span-3">
+            <input type="password" name="password" autocomplete="new-password" placeholder="নতুন ইউজারে খালি রাখলে 1234">
+          </div>
+
+          <div class="hk-label">রোল / স্ট্যাটাস</div>
+          <div class="hk-field hk-col-span-3" style="display:flex;gap:16px;flex-wrap:wrap">
+            <label><input type="checkbox" name="is_active" value="true" checked> সক্রিয়</label>
+            <label><input type="checkbox" name="is_staff" value="true"> স্টাফ (সুপার মেনু)</label>
+            <label><input type="checkbox" name="is_superuser" value="true"> সুপার ইউজার</label>
+          </div>
+        </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue" id="btnSaveUser">সংরক্ষণ করুন</button>
+</div>
+        <div id="userMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="adminDenied" class="hk-classic" hidden>
+  <div class="hk-form-box wide"><div class="hk-form-body"><p class="hk-msg err">শুধুমাত্র সুপার অ্যাডমিন এই পেজ দেখতে পারবেন।</p></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const page = document.getElementById('adminUsersPage');
+  const denied = document.getElementById('adminDenied');
+  try {
+    const me = await HK.get('auth/me/');
+    if (!(me.is_staff || me.is_superuser)) { denied.hidden = false; return; }
+    page.hidden = false;
+  } catch { denied.hidden = false; return; }
+
+  const form = document.getElementById('userForm');
+  const msg = document.getElementById('userMsg');
+  const shopSelect = document.getElementById('shopSelect');
+
+  try {
+    const shops = await HK.get('admin/shops/');
+    const list = Array.isArray(shops) ? shops : (shops.results || []);
+    list.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = `${s.name} (${s.member_id})`;
+      shopSelect.appendChild(o);
+    });
+  } catch (_) {}
+
+  function setTitle(text) {
+    const el = document.getElementById('userFormTitle');
+    const span = el?.querySelector('.hk-form-title-text') || el;
+    if (span) span.textContent = text;
+  }
+
+  function resetForm() {
+    form.reset();
+    document.getElementById('editUserId').value = '';
+    form.elements.is_active.checked = true;
+    form.elements.is_staff.checked = false;
+    form.elements.is_superuser.checked = false;
+    document.getElementById('btnSaveUser').textContent = 'সংরক্ষণ';
+    setTitle('নতুন ইউজার তৈরি');
+    msg.style.display = 'none';
+  }
+
+  function startEdit(u) {
+    if (!u) return;
+    document.getElementById('editUserId').value = u.id;
+    form.elements.username.value = u.username || '';
+    form.elements.first_name.value = u.first_name || '';
+    form.elements.phone.value = u.phone || '';
+    form.elements.email.value = u.email || '';
+    form.elements.member_id.value = u.member_id || '';
+    form.elements.default_shop.value = u.default_shop || '';
+    form.elements.password.value = '';
+    form.elements.is_active.checked = !!u.is_active;
+    form.elements.is_staff.checked = !!u.is_staff;
+    form.elements.is_superuser.checked = !!u.is_superuser;
+    document.getElementById('btnSaveUser').textContent = 'আপডেট';
+    setTitle('ইউজার সম্পাদনা');
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  const userCols = [
+    { key: 'username', label: 'ইউজারনেম' },
+    { key: 'first_name', label: 'নাম' },
+    { key: 'phone', label: 'মোবাইল', render: r => r.phone || '—' },
+    { key: 'shop_name', label: 'দোকান', render: r => r.shop_name || '—' },
+    { key: 'is_active', label: 'স্ট্যাটাস', render: r => r.is_active ? 'সক্রিয়' : 'বন্ধ' },
+    { key: 'role', label: 'রোল', render: r => {
+      const roles = [];
+      if (r.is_superuser) roles.push('সুপার');
+      else if (r.is_staff) roles.push('স্টাফ');
+      if (r.is_shop_owner) roles.push('মালিক');
+      return roles.join(', ') || 'ইউজার';
+    }},
+  ];
+
+  const recordsPanel = HKPage.mountFormRecordsPanel({
+    actionsEl: '#userForm .hk-actions',
+    anchorEl: form,
+    title: 'সকল সিস্টেম ইউজার',
+    apiPath: 'admin/system-users/',
+    columns: userCols,
+    pageSize: 50,
+    bindSubmit: false,
+    filters: {
+      custom: [{ param: 'role', label: 'রোল', options: [
+        { value: '', label: 'সব রোল' },
+        { value: 'staff', label: 'স্টাফ / সুপার' },
+        { value: 'owner', label: 'দোকান মালিক' },
+        { value: 'active', label: 'শুধু সক্রিয়' },
+      ] }],
+    },
+    onEdit: async id => {
+      const u = await HK.get(`admin/system-users/${id}/`);
+      startEdit(u);
+    },
+  });
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('editUserId').value;
+    const body = {
+      username: form.elements.username.value.trim(),
+      first_name: form.elements.first_name.value.trim(),
+      phone: form.elements.phone.value.trim(),
+      email: form.elements.email.value.trim(),
+      member_id: form.elements.member_id.value.trim(),
+      default_shop: form.elements.default_shop.value ? Number(form.elements.default_shop.value) : null,
+      is_active: !!form.elements.is_active.checked,
+      is_staff: !!form.elements.is_staff.checked,
+      is_superuser: !!form.elements.is_superuser.checked,
+    };
+    const pw = form.elements.password.value;
+    if (pw) body.password = pw;
+    try {
+      if (id) await HK.patch(`admin/system-users/${id}/`, body);
+      else {
+        if (!body.password) body.password = '1234';
+        await HK.post('admin/system-users/', body);
+      }
+      HKPage.msg(msg, id ? 'ইউজার আপডেট হয়েছে!' : 'ইউজার তৈরি হয়েছে!', true);
+      resetForm();
+      recordsPanel.reload();
+    } catch (ex) {
+      HKPage.msg(msg, ex.message, false);
+    }
+  });
+});
+</script>
+{% endblock %}

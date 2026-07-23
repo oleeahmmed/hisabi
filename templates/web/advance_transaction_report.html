@@ -1,0 +1,118 @@
+{% extends 'web/base.html' %}
+{% block title %}অগ্রিম টাকা লেনদেন রিপোর্ট{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  <div class="hk-breadcrumb hk-classic">
+    <a href="/dashboard/"><i data-lucide="home" class="inline h-4 w-4"></i> হোম</a>
+    <span class="sep">/</span>
+    <span>অগ্রিম টাকা লেনদেন রিপোর্ট</span>
+  </div>
+
+  <div class="hk-form-box wide">
+    <div class="hk-form-title">দৈনিক লেনদেন রিপোর্ট</div>
+    <div class="hk-form-body" style="padding:16px">
+      <div class="hk-report-summary">
+        <div class="hk-report-summary-left">
+          <p>মোট অগ্রিম টাকা কালেকশনঃ <strong id="sumCollection">0</strong></p>
+          <p>মোট অগ্রিম টাকা উত্তোলনঃ <strong id="sumWithdrawal">0</strong></p>
+          <p>মোট ভর্তি ফি কালেকশনঃ <strong id="sumAdmission">0</strong></p>
+          <p>মোট বিতরণ ফি কালেকশনঃ <strong id="sumDistribution">0</strong></p>
+        </div>
+        <div class="hk-report-summary-right">
+          <p>সর্বমোট ক্যাশঃ <strong id="sumCash">0</strong> টাকা</p>
+        </div>
+      </div>
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <button type="button" class="hk-btn hk-btn-sm hk-btn-print" data-toolbar-start onclick="window.print()">
+            <i data-lucide="printer"></i><span class="hk-btn-text">প্রিন্ট</span>
+          </button>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">এলাকা</span>
+            <div class="hk-filter-group-fields">
+              <select id="areaFilter" class="hk-filter-select">
+                <option value="all">All</option>
+              </select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>ফিল্টার করুন</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="repTable"></div>
+      <p id="emptyMsg" class="hk-dt-empty" style="display:none;color:var(--chart-5)">এই তারিখের মধ্যে কোন লেনদেন করা হয়নি।</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateFrom').value = today;
+document.getElementById('dateTo').value = today;
+
+HK.get('areas/?page_size=500').then(areas => {
+  (areas.results || areas).forEach(a => {
+    const o = document.createElement('option');
+    o.value = a.id;
+    o.textContent = a.name;
+    document.getElementById('areaFilter').appendChild(o);
+  });
+});
+
+const cols = [
+  { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+  { key: 'customer_name', label: 'কাস্টমার' },
+  { key: 'transaction_type_display', label: 'ধরন' },
+  { key: 'amount', label: 'টাকা', render: r => Number(r.amount).toFixed(2) },
+  { key: 'description', label: 'বর্ণনা' },
+];
+const tbl = HKPage.mountDataTable('repTable', {
+  apiPath: 'advance-transactions/',
+  columns: cols,
+  pageSize: 25,
+  filtersEl: '#hkListFilters',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  queryParams: { date_from: today, date_to: today },
+  actions: false,
+  empty: '',
+  onLoaded: rows => {
+    document.getElementById('emptyMsg').style.display = (!rows || !rows.length) ? 'block' : 'none';
+  },
+});
+
+async function loadReport() {
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  const area = document.getElementById('areaFilter').value;
+  tbl.state.queryParams.date_from = from;
+  tbl.state.queryParams.date_to = to;
+  tbl.state.queryParams.area = area;
+  tbl.reload();
+  try {
+    const q = `date_from=${from}&date_to=${to}&area=${area}`;
+    const d = await HK.get(`advance-transactions/report_summary/?${q}`);
+    document.getElementById('sumCollection').textContent = Number(d.total_collection || 0).toFixed(0);
+    document.getElementById('sumWithdrawal').textContent = Number(d.total_withdrawal || 0).toFixed(0);
+    document.getElementById('sumAdmission').textContent = Number(d.total_admission_fee || 0).toFixed(0);
+    document.getElementById('sumDistribution').textContent = Number(d.total_distribution_fee || 0).toFixed(0);
+    document.getElementById('sumCash').textContent = Number(d.total_cash || 0).toFixed(0);
+  } catch (_) {}
+}
+document.getElementById('btnSearch').addEventListener('click', loadReport);
+loadReport();
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

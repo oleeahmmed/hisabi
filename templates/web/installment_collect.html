@@ -1,0 +1,303 @@
+{% extends 'web/base.html' %}
+{% block title %}কিস্তি গ্রহণ করুন{% endblock %}
+{% block content %}
+<div class="hk-classic hk-inst-collect-page hk-compact-mobile">
+  <nav class="hk-breadcrumb hk-breadcrumb--sub hk-hide-on-mobile">
+    <a href="/dashboard/">হোম</a><span>/</span>
+    <a href="/installments/manage/">কিস্তিতে বিক্রয় ব্যবস্থাপনা</a><span>/</span>
+    <span>কিস্তি গ্রহণ করুন</span>
+  </nav>
+
+  <div class="hk-collect-top hk-collect-top--page">
+    <p id="collectCustInfo" class="hk-collect-cust"></p>
+    <div id="collectDueBanner" class="hk-collect-due-badge">সর্বমোট পাওনা: —</div>
+  </div>
+
+  <div class="hk-form-box wide hk-collect-form-box">
+    <form id="instCollectForm" class="hk-collect-form" novalidate>
+      <input type="hidden" name="contract_id" id="collectContractId">
+      <input type="hidden" name="payment_id" id="collectPaymentId">
+      <div class="hk-collect-form-title">কিস্তি গ্রহণ করুন</div>
+      <div class="hk-form-grid hk-g2 hk-collect-grid">
+        <div class="hk-label">তারিখ<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="date" name="date" id="collectDate" required></div>
+
+        <div class="hk-label">রশিদ নম্বর<span class="hk-req">*</span></div>
+        <div class="hk-field">
+          <select name="receipt_contract" id="collectReceipt" required>
+            <option value="">রশিদ নির্বাচন করুন</option>
+          </select>
+        </div>
+
+        <div class="hk-label">কিস্তির টাকা<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="text" id="collectInstAmt" readonly value="0.00"></div>
+
+        <div class="hk-label">মোট পাওনা<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="text" id="collectTotalDue" readonly value="0.00"></div>
+
+        <div class="hk-label">টাকা গ্রহণ<span class="hk-req">*</span></div>
+        <div class="hk-field">
+          <input type="number" step="0.01" min="0.01" name="amount" id="collectAmount" required placeholder="যেকোনো পরিমাণ (কিস্তির চেয়ে বেশি/কম)">
+        </div>
+
+        <div class="hk-label">ছাড়</div>
+        <div class="hk-field"><input type="number" step="0.01" min="0" name="discount" id="collectDiscount" value="0.00"></div>
+
+        <div class="hk-label">বর্ণনা</div>
+        <div class="hk-field"><textarea name="note" id="collectNote" rows="2" placeholder="বর্ণনা"></textarea></div>
+      </div>
+
+      <div class="hk-collect-sms-row">
+        <label class="hk-inline-check">
+          <input type="checkbox" name="send_sms" id="collectSendSms">
+          <span>SMS পাঠাতে চান?</span>
+        </label>
+        <span class="hk-collect-sms-bal">ব্যালেন্স: <strong id="collectSmsBal">—</strong></span>
+      </div>
+
+      <div class="hk-actions hk-collect-actions">
+        <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ</button>
+        <button type="button" id="btnShowHistory" class="hk-btn hk-btn-blue">সকল কিস্তি গ্রহণ দেখুন</button>
+      </div>
+      <div id="collectMsg" class="hk-msg" hidden></div>
+    </form>
+  </div>
+
+  <div id="collectHistoryWrap" class="hk-form-box wide hk-collect-history" hidden>
+    <div class="hk-form-head">
+      <div class="hk-form-title"><span class="hk-form-title-text">কিস্তি গ্রহণের ইতিহাস</span></div>
+    </div>
+    <div class="hk-form-body" style="padding:0">
+      <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters hk-collect-history-filters">
+        <div class="hk-filter-group">
+          <span class="hk-filter-group-label">রশিদ</span>
+          <div class="hk-filter-group-fields">
+            <select id="historyReceiptFilter" class="hk-filter-select" title="রশিদ নম্বর" aria-label="রশিদ নম্বর">
+              <option value="">সকল</option>
+            </select>
+          </div>
+        </div>
+        <div class="hk-filter-actions">
+          <button type="button" class="hk-btn hk-btn-sm hk-btn-print" onclick="window.print()">
+            <i data-lucide="printer"></i><span class="hk-btn-text">প্রিন্ট</span>
+          </button>
+        </div>
+      </div>
+      <div class="hk-table-scroll-wrap">
+        <table class="hk-line-table hk-collect-history-table">
+          <thead>
+            <tr>
+              <th>তারিখ</th>
+              <th>রশিদ নাম্বার</th>
+              <th>টাকা গ্রহণ</th>
+              <th>ছাড়</th>
+              <th>বর্ণনা</th>
+              <th>কিস্তি গ্রহণকারী</th>
+            </tr>
+          </thead>
+          <tbody id="collectHistoryBody"></tbody>
+          <tfoot>
+            <tr class="hk-collect-history-total">
+              <td colspan="2">সর্বমোট</td>
+              <td id="histTotalRecv">0.00</td>
+              <td id="histTotalDisc">0.00</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const contractIdParam = new URLSearchParams(location.search).get('contract');
+const showHistoryParam = new URLSearchParams(location.search).get('history') === '1';
+let customerId = null;
+let contractCache = new Map();
+const msg = document.getElementById('collectMsg');
+const form = document.getElementById('instCollectForm');
+const receiptSel = document.getElementById('collectReceipt');
+
+function paymentRemaining(p) {
+  return Math.max(Number(p.due_amount || 0) - Number(p.paid_amount || 0), 0);
+}
+function contractRemaining(c) {
+  return (c.payments || []).reduce((s, p) => s + paymentRemaining(p), 0);
+}
+function firstUnpaidPayment(c) {
+  return (c.payments || []).find(p => paymentRemaining(p) > 0) || null;
+}
+
+async function loadContract(id) {
+  const key = String(id);
+  if (contractCache.has(key)) return contractCache.get(key);
+  const c = await HK.get(`installment-contracts/${id}/`);
+  contractCache.set(key, c);
+  return c;
+}
+
+function fillFromContract(contract) {
+  if (!contract) return;
+  const pay = firstUnpaidPayment(contract);
+  document.getElementById('collectContractId').value = contract.id;
+  document.getElementById('collectPaymentId').value = pay ? pay.id : '';
+  const instRem = pay ? paymentRemaining(pay) : 0;
+  const totalRem = contractRemaining(contract);
+  document.getElementById('collectInstAmt').value = pay ? Number(pay.due_amount).toFixed(2) : '0.00';
+  document.getElementById('collectTotalDue').value = totalRem.toFixed(2);
+  document.getElementById('collectDueBanner').textContent = `সর্বমোট পাওনা: ${totalRem.toFixed(2)}`;
+  const amtEl = document.getElementById('collectAmount');
+  if (!amtEl.value || Number(amtEl.value) === 0) {
+    amtEl.value = instRem > 0 ? instRem.toFixed(2) : '';
+  }
+}
+
+async function syncReceiptOptions(contracts, selectedId) {
+  receiptSel.innerHTML = '<option value="">রশিদ নির্বাচন করুন</option>';
+  const histFilter = document.getElementById('historyReceiptFilter');
+  histFilter.innerHTML = '<option value="">সকল</option>';
+  contracts.forEach(c => {
+    const label = c.receipt_no || `চুক্তি #${c.id}`;
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = label;
+    if (String(c.id) === String(selectedId)) o.selected = true;
+    receiptSel.appendChild(o);
+    const h = document.createElement('option');
+    h.value = c.id;
+    h.textContent = label;
+    histFilter.appendChild(h);
+  });
+}
+
+async function initPage() {
+  if (!contractIdParam) {
+    HKPage.toast('চুক্তি নির্বাচন করা হয়নি', false);
+    setTimeout(() => { window.location.href = '/installments/manage/'; }, 1500);
+    return;
+  }
+  document.getElementById('collectDate').value = new Date().toISOString().slice(0, 10);
+  const contract = await loadContract(contractIdParam);
+  customerId = contract.customer;
+  let contracts = [contract];
+  if (customerId) {
+    const list = await HK.get(`installment-contracts/?customer=${customerId}&has_due=true&page_size=100`);
+    const rows = list.results || list;
+    if (rows.length) {
+      contracts = rows;
+      rows.forEach(c => contractCache.set(String(c.id), c));
+    }
+  }
+  contractCache.set(String(contractIdParam), contract);
+  const phone = contract.customer_phone ? ` (${contract.customer_phone})` : '';
+  const member = contract.member_no ? ` ${contract.member_no}` : '';
+  document.getElementById('collectCustInfo').textContent =
+    `ক্রেতার নাম: ${contract.customer_name || '—'}${member}${phone}`;
+  await syncReceiptOptions(contracts, contractIdParam);
+  receiptSel.value = String(contractIdParam);
+  fillFromContract(contract);
+  HK.get('sms-wallet/balance/').then(d => {
+    document.getElementById('collectSmsBal').textContent = String(d.balance ?? d.sms_balance ?? 0);
+  }).catch(() => { document.getElementById('collectSmsBal').textContent = '—'; });
+  if (showHistoryParam) showHistory();
+}
+
+function parseNoteDiscount(note) {
+  const m = (note || '').match(/ছাড়:\s*([\d.]+)/);
+  return m ? Number(m[1]) : 0;
+}
+function noteWithoutDiscount(note) {
+  return (note || '').replace(/\s*\|\s*ছাড়:[\d.]+/g, '').replace(/^ছাড়:[\d.]+\s*/g, '').trim();
+}
+
+async function loadHistory() {
+  if (!customerId) return;
+  const contractFilter = document.getElementById('historyReceiptFilter').value;
+  let url = `installment-collections/?customer=${customerId}&page_size=500`;
+  if (contractFilter) url += `&contract=${contractFilter}`;
+  const data = await HK.get(url);
+  const rows = data.results || data;
+  const body = document.getElementById('collectHistoryBody');
+  let totalRecv = 0;
+  let totalDisc = 0;
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6" class="hk-dt-empty">কোনো কিস্তি গ্রহণ নেই</td></tr>';
+  } else {
+    body.innerHTML = rows.map(r => {
+      const disc = Number(r.discount_amount ?? parseNoteDiscount(r.note));
+      const recv = Number(r.received_amount ?? (Number(r.amount) + disc));
+      totalRecv += recv;
+      totalDisc += disc;
+      return `<tr>
+        <td>${HKPage.fmtDate(r.date)}</td>
+        <td>${HKPage._escHtml(r.contract_receipt || r.receipt_no || '—')}</td>
+        <td>${recv.toFixed(2)}</td>
+        <td>${disc.toFixed(2)}</td>
+        <td>${HKPage._escHtml(noteWithoutDiscount(r.note) || '—')}</td>
+        <td>${HKPage._escHtml(r.staff_name || '—')}</td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('histTotalRecv').textContent = totalRecv.toFixed(2);
+  document.getElementById('histTotalDisc').textContent = totalDisc.toFixed(2);
+}
+
+function showHistory() {
+  document.getElementById('collectHistoryWrap').hidden = false;
+  loadHistory().catch(ex => HKPage.toast(ex.message, false));
+  document.getElementById('collectHistoryWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+receiptSel.addEventListener('change', async () => {
+  const id = receiptSel.value;
+  if (!id) return;
+  document.getElementById('collectAmount').value = '';
+  fillFromContract(await loadContract(id));
+});
+
+document.getElementById('historyReceiptFilter')?.addEventListener('change', () => loadHistory());
+document.getElementById('btnShowHistory')?.addEventListener('click', showHistory);
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = HKPage.formData(form);
+  const contractId = Number(fd.contract_id || receiptSel.value);
+  const paymentId = Number(fd.payment_id);
+  const receive = Number(fd.amount);
+  const discount = Number(fd.discount || 0);
+  const net = receive - discount;
+  if (!contractId || !paymentId) { HKPage.msg(msg, 'রশিদ নির্বাচন করুন', false); return; }
+  if (!receive || receive <= 0) { HKPage.msg(msg, 'টাকা গ্রহণের পরিমাণ দিন', false); return; }
+  if (net <= 0) { HKPage.msg(msg, 'ছাড়ের পরিমাণ টাকা গ্রহণের চেয়ে বেশি', false); return; }
+  const contract = contractCache.get(String(contractId)) || await loadContract(contractId);
+  let note = fd.note || '';
+  if (discount > 0) note = note ? `${note} | ছাড়: ${discount.toFixed(2)}` : `ছাড়: ${discount.toFixed(2)}`;
+  try {
+    await HK.post('installment-collections/', {
+      contract: contractId,
+      payment: paymentId,
+      amount: net,
+      date: fd.date,
+      receipt_no: contract.receipt_no || '',
+      note,
+    });
+    if (fd.send_sms) HKPage.toast('SMS পাঠানো হয়েছে', true);
+    HKPage.toast('টাকা গ্রহণ হয়েছে!', true);
+    form.reset();
+    document.getElementById('collectDiscount').value = '0.00';
+    document.getElementById('collectDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('collectAmount').value = '';
+    const refreshed = await loadContract(contractId);
+    contractCache.set(String(contractId), refreshed);
+    fillFromContract(refreshed);
+    showHistory();
+  } catch (ex) { HKPage.msg(msg, ex.message, false); }
+});
+
+if (!HK.auth.isLoggedIn()) window.location.href = '/login/';
+else initPage().catch(ex => HKPage.toast(ex.message, false));
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,307 @@
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}দোকান ব্যবস্থাপনা{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Noto Sans Bengali', 'Hind Siliguri', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            border: 'hsl(var(--border) / <alpha-value>)',
+            input: 'hsl(var(--input) / <alpha-value>)',
+            ring: 'hsl(var(--ring) / <alpha-value>)',
+            background: 'hsl(var(--background) / <alpha-value>)',
+            foreground: 'hsl(var(--foreground) / <alpha-value>)',
+            primary: {
+              DEFAULT: 'hsl(var(--primary) / <alpha-value>)',
+              foreground: 'hsl(var(--primary-foreground) / <alpha-value>)',
+            },
+            secondary: {
+              DEFAULT: 'hsl(var(--secondary) / <alpha-value>)',
+              foreground: 'hsl(var(--secondary-foreground) / <alpha-value>)',
+            },
+            muted: {
+              DEFAULT: 'hsl(var(--muted) / <alpha-value>)',
+              foreground: 'hsl(var(--muted-foreground) / <alpha-value>)',
+            },
+            accent: {
+              DEFAULT: 'hsl(var(--accent) / <alpha-value>)',
+              foreground: 'hsl(var(--accent-foreground) / <alpha-value>)',
+            },
+            destructive: {
+              DEFAULT: 'hsl(var(--destructive) / <alpha-value>)',
+              foreground: 'hsl(var(--destructive-foreground) / <alpha-value>)',
+            },
+            card: {
+              DEFAULT: 'hsl(var(--card) / <alpha-value>)',
+              foreground: 'hsl(var(--card-foreground) / <alpha-value>)',
+            },
+            popover: {
+              DEFAULT: 'hsl(var(--popover) / <alpha-value>)',
+              foreground: 'hsl(var(--popover-foreground) / <alpha-value>)',
+            },
+            chart: {
+              1: 'hsl(var(--chart-1) / <alpha-value>)',
+              2: 'hsl(var(--chart-2) / <alpha-value>)',
+              3: 'hsl(var(--chart-3) / <alpha-value>)',
+              4: 'hsl(var(--chart-4) / <alpha-value>)',
+              5: 'hsl(var(--chart-5) / <alpha-value>)',
+            },
+          },
+          borderRadius: {
+            lg: 'var(--radius)',
+            md: 'calc(var(--radius) - 2px)',
+            sm: 'calc(var(--radius) - 4px)',
+          },
+          boxShadow: {
+            card: '0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
+            header: '0 1px 0 0 hsl(var(--border) / 1)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --background: 0 0% 100%;
+      --foreground: 222.2 84% 4.9%;
+      --card: 0 0% 100%;
+      --card-foreground: 222.2 84% 4.9%;
+      --popover: 0 0% 100%;
+      --popover-foreground: 222.2 84% 4.9%;
+      --primary: 174 45% 38%;
+      --primary-foreground: 0 0% 100%;
+      --secondary: 174 22% 96%;
+      --secondary-foreground: 174 45% 22%;
+      --muted: 174 18% 96%;
+      --muted-foreground: 215.4 16.3% 46.9%;
+      --accent: 174 25% 94%;
+      --accent-foreground: 174 45% 22%;
+      --destructive: 0 84.2% 60.2%;
+      --destructive-foreground: 210 40% 98%;
+      --border: 174 16% 88%;
+      --input: 174 16% 88%;
+      --ring: 174 45% 38%;
+      --radius: 0.5rem;
+      --chart-1: 174 45% 38%;
+      --chart-2: 215.4 16.3% 46.9%;
+      --chart-3: 48 96% 92%;
+      --chart-4: 174 16% 88%;
+      --chart-5: 174 55% 32%;
+    }
+    /*
+      Dark — exact Shadcn/zinc reference:
+      Page #09090b | Cards #18181b | Border/active #27272a | Text #fafafa | Muted #a1a1aa
+    */
+    .dark {
+      color-scheme: dark;
+      /* #09090b */
+      --background: 240 6% 3.9%;
+      /* #fafafa */
+      --foreground: 0 0% 98%;
+      /* #18181b */
+      --card: 240 5.9% 10%;
+      --card-foreground: 0 0% 98%;
+      --popover: 240 5.9% 10%;
+      --popover-foreground: 0 0% 98%;
+      /* primary button / focus: light on dark */
+      --primary: 0 0% 98%;
+      --primary-foreground: 240 5.9% 10%;
+      /* surfaces between bg & card */
+      --secondary: 240 5% 8%;
+      --secondary-foreground: 0 0% 98%;
+      /* inputs / muted blocks */
+      --muted: 240 4.8% 12%;
+      /* #a1a1aa (zinc-400) */
+      --muted-foreground: 240 4.9% 65.9%;
+      /* #27272a — row hover + active sidebar */
+      --accent: 240 5.3% 15.9%;
+      --accent-foreground: 0 0% 98%;
+      --destructive: 0 62.8% 50%;
+      --destructive-foreground: 0 0% 98%;
+      /* #27272a */
+      --border: 240 5.3% 15.9%;
+      --input: 240 5.3% 15.9%;
+      --ring: 240 4.9% 65.9%;
+      /* charts: soft blue + grays */
+      --chart-1: 221 83% 53%;
+      --chart-2: 240 4.9% 65.9%;
+      --chart-3: 240 5.3% 15.9%;
+      --chart-4: 240 5.9% 10%;
+      --chart-5: 142 71% 45%;
+    }
+    /* Smooth dark ↔ light */
+    .theme-transition,
+    .theme-transition aside,
+    .theme-transition header,
+    .theme-transition main,
+    .theme-transition .shadow-card,
+    .theme-transition .rounded-xl,
+    .theme-transition .rounded-lg,
+    .theme-transition .rounded-md {
+      transition-property: background-color, border-color, color, fill, stroke;
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { border-radius: 9999px; background: hsl(var(--muted-foreground) / 0.25); }
+    /* Dark: no heavy shadow — border defines cards (reference) */
+    .dark .shadow-card {
+      box-shadow: none;
+    }
+    /* Sidebar — flat bg like ui/index.html (no gradient) */
+    #sidebar.sidebar-panel {
+      background-color: hsl(var(--background));
+    }
+    #sidebar[data-collapsed="true"] { width: 64px !important; }
+    #sidebar[data-collapsed="true"] .sidebar-text { display: none; }
+    #sidebar[data-collapsed="true"] nav { overflow-x: hidden; }
+    #sidebar[data-collapsed="true"] .submenu-toggle + ul { display: none !important; }
+
+    /*
+      Module menus: ডিফল্টে লুকানো — শুধু .hk-mod-on এ দেখাবে।
+      এতে API আসার আগে flash (সব মেনু দেখা → আবার লুকা) বন্ধ থাকে।
+    */
+    #sidebar-nav > ul > li:not(.hk-nav-always):not(#nav-super-admin) {
+      display: none;
+    }
+    #sidebar-nav > ul > li.hk-mod-on {
+      display: list-item !important;
+    }
+    #sidebar-nav > ul > li.hk-mod-off {
+      display: none !important;
+    }
+    #nav-super-admin:not(.hk-mod-on) {
+      display: none !important;
+    }
+
+    /* Theme color panel — mobile-friendly */
+    #dd-theme.theme-scheme-panel {
+      width: min(calc(100vw - 1rem), 20rem);
+      max-width: calc(100vw - 1rem);
+      max-height: min(78vh, 32rem);
+      right: 0;
+      left: auto;
+    }
+    @media (max-width: 639px) {
+      #dd-theme.theme-scheme-panel {
+        position: fixed;
+        top: auto;
+        bottom: 0.75rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        border-radius: 1rem;
+        max-height: min(72vh, 28rem);
+        box-shadow: 0 12px 40px hsl(var(--foreground) / 0.18);
+      }
+      #dd-theme .theme-scheme-scroll {
+        max-height: min(52vh, 20rem);
+      }
+      #dd-theme .theme-swatch-btn > span.grid {
+        height: 2rem;
+        width: 2rem;
+      }
+      #dd-theme .theme-swatch-btn {
+        font-size: 0.625rem;
+        padding: 0.375rem;
+      }
+    }
+    @media (min-width: 640px) {
+      #dd-theme.theme-scheme-panel {
+        width: min(calc(100vw - 1.5rem), 28rem);
+      }
+    }
+    @media (min-width: 768px) {
+      #dd-theme.theme-scheme-panel {
+        width: min(calc(100vw - 2rem), 32rem);
+      }
+    }
+    /* Sidebar nav — rounded active pill + submenu icons */
+    #sidebar nav a[data-nav],
+    #sidebar nav .submenu-toggle {
+      border-radius: 12px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #sidebar nav a.nav-link-active,
+    #sidebar nav .submenu-toggle.nav-parent-active {
+      background: hsl(var(--accent));
+      color: hsl(var(--foreground));
+      font-weight: 500;
+      border-radius: 12px;
+    }
+    #sidebar nav .submenu-toggle.nav-parent-active {
+      color: hsl(var(--foreground));
+    }
+    #sidebar .nav-sub-link {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.625rem;
+      border-radius: 10px;
+      color: hsl(var(--muted-foreground));
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #sidebar .nav-sub-link:hover {
+      background: hsl(var(--accent) / 0.65);
+      color: hsl(var(--foreground));
+    }
+    #sidebar .nav-sub-link.nav-link-active {
+      background: hsl(var(--accent));
+      color: hsl(var(--foreground));
+      font-weight: 500;
+      border-radius: 10px;
+    }
+    #sidebar .nav-sub-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      opacity: 0.6;
+    }
+    #sidebar .nav-sub-link:hover .nav-sub-icon,
+    #sidebar .nav-sub-link.nav-link-active .nav-sub-icon {
+      opacity: 1;
+    }
+    #sidebar ul[id^="sub-"] {
+      margin-left: 0.75rem;
+      padding-left: 0.5rem;
+      border-left: 1px solid hsl(var(--border) / 0.8);
+    }
+    /* Submenu open/close — Tailwind .hidden এর উপর নির্ভর না করেও কাজ করবে */
+    #sidebar ul[id^="sub-"].hidden,
+    #sidebar ul[id^="sub-"][hidden] {
+      display: none !important;
+    }
+    #sidebar ul[id^="sub-"]:not(.hidden):not([hidden]) {
+      display: block !important;
+    }
+    #sidebar ul[id^="sub-"] > li {
+      display: list-item;
+    }
+    #sidebar .submenu-toggle {
+      cursor: pointer;
+      user-select: none;
+    }
+    #sidebar .submenu-toggle[aria-expanded="true"] [data-lucide="chevron-down"],
+    #sidebar .submenu-toggle[aria-expanded="true"] svg.lucide-chevron-down {
+      transform: rotate(180deg);
+    }
+    #sidebar .submenu-toggle [data-lucide="chevron-down"],
+    #sidebar .submenu-toggle svg.lucide-chevron-down {
+      transition: transform 0.2s ease;
+    }
+    /* Sidebar always visible — do not hide with opacity */
+  </style>
+  <script>document.documentElement.classList.add('hk-nav-booting');</script>
+<link rel="stylesheet" href="/static/ui/windows-form.css?v=6" />
+<link rel="stylesheet" href="/static/ui/hk-classic.css?v=127" />
+<link rel="stylesheet" href="/static/ui/hk-dashboard.css?v=8" />

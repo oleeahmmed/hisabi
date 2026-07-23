@@ -1,0 +1,246 @@
+{% extends 'web/base.html' %}
+{% block title %}সার্ভিস অনুরোধ (অ্যাডমিন){% endblock %}
+{% block content %}
+<div class="hk-classic" id="adminSrPage" hidden>
+{% include 'web/includes/hk_breadcrumb.html' with title='সার্ভিস অনুরোধ — স্ট্যাটাস ও মন্তব্য' %}
+
+<div class="hk-form-box wide" id="srEditBox" hidden>
+  <div class="hk-form-title">অনুরোধ পর্যালোচনা</div>
+  <div class="hk-form-body">
+    <form id="srAdminForm">
+      <input type="hidden" name="id" id="srEditId" value="">
+      <div class="hk-form-grid hk-g4">
+        <div class="hk-label">দোকান</div>
+        <div class="hk-field"><input id="srShopName" readonly></div>
+        <div class="hk-label">CID</div>
+        <div class="hk-field"><input id="srShopCid" readonly></div>
+
+        <div class="hk-label">সার্ভিসের ধরন</div>
+        <div class="hk-field"><input name="service_type" readonly></div>
+        <div class="hk-label">মোবাইল</div>
+        <div class="hk-field"><input name="mobile" readonly></div>
+
+        <div class="hk-label">বর্ণনা</div>
+        <div class="hk-field hk-col-span-3">
+          <textarea name="description" readonly rows="3" data-ckeditor></textarea>
+        </div>
+
+        <div class="hk-label">স্ট্যাটাস<span class="hk-req">*</span></div>
+        <div class="hk-field">
+          <select name="status" id="srStatus" required>
+            <option value="pending">অপেক্ষমাণ</option>
+            <option value="solved">সমাধান</option>
+            <option value="rejected">প্রত্যাখ্যাত</option>
+          </select>
+        </div>
+        <div class="hk-label">তারিখ</div>
+        <div class="hk-field"><input id="srCreated" readonly></div>
+
+        <div class="hk-label">মন্তব্য<span class="hk-req">*</span></div>
+        <div class="hk-field hk-col-span-3">
+          <textarea name="admin_comment" id="srComment" rows="4" required data-ckeditor placeholder="সাপোর্ট মন্তব্য / সমাধানের নোট লিখুন..."></textarea>
+        </div>
+      </div>
+      <div class="hk-actions">
+        <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+<button type="button" class="hk-btn hk-btn-green" id="srQuickSolve">সমাধান</button>
+</div>
+      <div id="srMsg" class="hk-msg" style="display:none"></div>
+    </form>
+  </div>
+</div>
+
+<div class="hk-form-box wide">
+  <div class="hk-form-body">
+    <div class="hk-directory-intro" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end">
+      <div>
+        <p class="hk-directory-kicker">Support Queue</p>
+        <h2 class="hk-directory-title">সকল সার্ভিস অনুরোধ</h2>
+        <p class="hk-directory-sub">দোকানদারদের অনুরোধ — স্ট্যাটাস পরিবর্তন ও মন্তব্য দিন।</p>
+      </div>
+      <select id="statusFilter" class="hk-filter-select">
+        <option value="pending">অপেক্ষমাণ</option>
+        <option value="">সব</option>
+        <option value="solved">সমাধান</option>
+        <option value="rejected">প্রত্যাখ্যাত</option>
+      </select>
+    </div>
+    <div id="srList"></div>
+  </div>
+</div>
+</div>
+<div id="adminDenied" class="hk-classic" hidden>
+  <div class="hk-form-box wide"><div class="hk-form-body"><p class="hk-msg err">শুধুমাত্র সুপার অ্যাডমিন।</p></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const page = document.getElementById('adminSrPage');
+  const denied = document.getElementById('adminDenied');
+  try {
+    const me = await HK.get('auth/me/');
+    if (!(me.is_staff || me.is_superuser)) { denied.hidden = false; return; }
+    page.hidden = false;
+  } catch { denied.hidden = false; return; }
+
+  const editBox = document.getElementById('srEditBox');
+  const form = document.getElementById('srAdminForm');
+  const msg = document.getElementById('srMsg');
+
+  function startEdit(r) {
+    if (!r) return;
+    document.getElementById('srEditId').value = r.id;
+    document.getElementById('srShopName').value = r.shop_name || '';
+    document.getElementById('srShopCid').value = r.shop_member_id || '';
+    form.elements.service_type.value = r.service_type || '';
+    form.elements.mobile.value = r.mobile || '';
+    form.elements.status.value = r.status || 'pending';
+    document.getElementById('srCreated').value = r.created_at ? HKPage.fmtDate(r.created_at) : '';
+    msg.style.display = 'none';
+    editBox.hidden = false;
+    (async () => {
+      if (window.HKEditor) {
+        await HKEditor.mountAll(form);
+        await HKEditor.setData(form.elements.description, r.description || '');
+        await HKEditor.setData(form.elements.admin_comment, r.admin_comment || '');
+      } else {
+        form.elements.description.value = r.description || '';
+        form.elements.admin_comment.value = r.admin_comment || '';
+      }
+    })();
+    editBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  document.getElementById('srCancelEdit').addEventListener('click', () => {
+    editBox.hidden = true;
+    form.reset();
+  });
+
+  const cards = HKPage.mountEntityCards('srList', {
+    apiPath: 'service-requests/',
+    searchParam: 'q',
+    empty: 'কোনো অনুরোধ নেই।',
+    queryParams: { status: 'pending' },
+    mapItem: (r) => {
+      const pending = r.status === 'pending';
+      const solved = r.status === 'solved';
+      const actions = [
+        { key: 'edit', label: 'Review', icon: 'pencil' },
+      ];
+      if (pending) {
+        actions.push(
+          { key: 'solve', label: 'Solve', icon: 'check' },
+          { key: 'reject', label: 'Reject', icon: 'x', danger: true },
+        );
+      }
+      return {
+        id: r.id,
+        title: r.shop_name || 'দোকান',
+        meta: r.shop_member_id || '',
+        subtitle: `${r.service_type || '—'} · ${HKPage.fmtDate(r.created_at)}`,
+        badge: r.status_display || r.status,
+        badgeOn: pending || solved,
+        inactive: r.status === 'rejected',
+        desc: `${r.description || ''}${r.admin_comment ? ' · মন্তব্য: ' + r.admin_comment : ''}`,
+        cta: { key: 'edit', label: 'Review' },
+        actions,
+        stats: [
+          { label: 'মোবাইল', value: r.mobile || '—' },
+          { label: 'ধরন', value: (r.service_type || '—').toString().slice(0, 14) },
+          { label: 'স্ট্যাটাস', value: r.status_display || r.status, accent: true },
+        ],
+      };
+    },
+    onAction: async (key, id, row) => {
+      if (key === 'edit') {
+        startEdit(row);
+        return;
+      }
+      if (key === 'solve') {
+        try {
+          const r = await HK.post(`service-requests/${id}/solve/`, {
+            admin_comment: row.admin_comment || 'সমাধান হয়েছে',
+          });
+          HKPage.toast(r.detail || 'সমাধান চিহ্নিত', true);
+          cards.reload();
+        } catch (e) { HKPage.toast(e.message, false); }
+        return;
+      }
+      if (key === 'reject') {
+        const reason = prompt('প্রত্যাখ্যানের মন্তব্য:');
+        if (!reason) return;
+        try {
+          await HK.post(`service-requests/${id}/reject/`, { admin_comment: reason });
+          HKPage.toast('প্রত্যাখ্যান করা হয়েছে', true);
+          cards.reload();
+        } catch (e) { HKPage.toast(e.message, false); }
+      }
+    },
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('srEditId').value;
+    if (!id) return;
+    if (window.HKEditor) HKEditor.sync(form);
+    const body = {
+      status: form.elements.status.value,
+      admin_comment: form.elements.admin_comment.value.trim(),
+    };
+    if (body.status === 'rejected' && !body.admin_comment) {
+      HKPage.msg(msg, 'প্রত্যাখ্যানের মন্তব্য আবশ্যক।', false);
+      return;
+    }
+    try {
+      const r = await HK.post(`service-requests/${id}/set-status/`, body);
+      HKPage.msg(msg, r.detail || 'আপডেট হয়েছে!', true);
+      editBox.hidden = true;
+      cards.reload();
+    } catch (ex) {
+      HKPage.msg(msg, ex.message, false);
+    }
+  });
+
+  document.getElementById('srQuickSolve').addEventListener('click', async () => {
+    const id = document.getElementById('srEditId').value;
+    if (!id) return;
+    if (window.HKEditor) HKEditor.sync(form);
+    const comment = form.elements.admin_comment.value.trim() || 'সমাধান হয়েছে';
+    try {
+      await HK.post(`service-requests/${id}/solve/`, { admin_comment: comment });
+      HKPage.toast('সমাধান চিহ্নিত', true);
+      editBox.hidden = true;
+      cards.reload();
+    } catch (e) { HKPage.toast(e.message, false); }
+  });
+
+  document.getElementById('srQuickReject').addEventListener('click', async () => {
+    const id = document.getElementById('srEditId').value;
+    if (!id) return;
+    if (window.HKEditor) HKEditor.sync(form);
+    let comment = form.elements.admin_comment.value.trim();
+    if (!comment) {
+      comment = prompt('প্রত্যাখ্যানের মন্তব্য:');
+      if (!comment) return;
+      if (window.HKEditor) await HKEditor.setData(form.elements.admin_comment, comment);
+      else form.elements.admin_comment.value = comment;
+    }
+    try {
+      await HK.post(`service-requests/${id}/reject/`, { admin_comment: comment });
+      HKPage.toast('প্রত্যাখ্যান করা হয়েছে', true);
+      editBox.hidden = true;
+      cards.reload();
+    } catch (e) { HKPage.toast(e.message, false); }
+  });
+
+  document.getElementById('statusFilter').addEventListener('change', () => {
+    const st = document.getElementById('statusFilter').value;
+    cards.state.queryParams = st ? { status: st } : {};
+    cards.reload();
+  });
+  const searchEl = document.querySelector('#srList .hk-entity-search');
+  if (searchEl) searchEl.placeholder = 'দোকান / CID / মোবাইল / ধরন';
+});
+</script>
+{% endblock %}

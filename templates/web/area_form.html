@@ -1,0 +1,82 @@
+{% extends 'web/base.html' %}
+{% block title %}এলাকা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-area-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="map-pin" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">এলাকা</h1>
+        <p class="hk-inv-hero-sub">ক্রেতা ও রিপোর্ট ফিল্টারের জন্য এলাকা যোগ করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="hkForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন এলাকা</span>
+          <p class="hk-form-subtitle">নাম লিখে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="এলাকা ফর্ম">
+          <label class="hk-inv-label" for="area-name">এলাকার নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="area-name" name="name" required placeholder="যেমন: মিরপুর, উত্তরা" autocomplete="off">
+          </div>
+          <label class="hk-inv-label" for="area-status">অবস্থা</label>
+          <div class="hk-inv-control">
+            <select id="area-status" name="is_active">
+              <option value="true">সক্রিয়</option>
+              <option value="false">নিষ্ক্রিয়</option>
+            </select>
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const cols = [
+  { key: 'name', label: 'এলাকা' },
+  { key: 'is_active', label: 'অবস্থা', render: (r) => r.is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়' },
+];
+HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল এলাকা',
+  apiPath: 'areas/',
+  columns: cols,
+  perm: 'area_form',
+  export: true,
+  exportFileName: 'areas',
+  filters: { status: { mode: 'is_active', param: 'is_active' } },
+  submitOpts: { booleans: ['is_active'] },
+  onEdit: async (id) => {
+    const r = await HK.get(`areas/${id}/`);
+    form.elements.name.value = r.name;
+    if (form.elements.is_active) form.elements.is_active.value = r.is_active ? 'true' : 'false';
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

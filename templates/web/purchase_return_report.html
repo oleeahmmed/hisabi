@@ -1,0 +1,95 @@
+{% extends 'web/base.html' %}
+{% block title %}ক্রয় ফেরত{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="undo-2" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ক্রয় ফেরত</h1>
+        <p class="hk-inv-hero-sub">ক্রয়-কৃত পণ্য ফেরতের তালিকা ও রিপোর্ট</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">ক্রয় ফেরত তালিকা</span>
+        <p class="hk-form-subtitle">তারিখ দিয়ে ফিল্টার করে দেখুন</p>
+      </div>
+      <div class="hk-form-head-actions">
+        <button type="button" class="hk-btn hk-btn-blue hk-btn-sm" onclick="window.print()">
+          <i data-lucide="printer" class="h-4 w-4"></i> প্রিন্ট
+        </button>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnReport" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>রিপোর্ট দেখুন</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="returnTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const to = new Date();
+const from = new Date();
+from.setDate(from.getDate() - 7);
+document.getElementById('dateTo').valueAsDate = to;
+document.getElementById('dateFrom').valueAsDate = from;
+
+const cols = [
+  { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+  { key: 'purchase_invoice', label: 'ক্রয় ইনভয়েস' },
+  { key: 'reason', label: 'কারণ', render: (r) => r.reason || '—' },
+  { key: 'total', label: 'মোট ফেরত', render: (r) => Number(r.total).toFixed(2) },
+];
+
+const tbl = HKPage.mountDataTable('returnTable', {
+  apiPath: 'purchase-returns/',
+  columns: cols,
+  pageSize: 100,
+  perm: 'purchase_returns',
+  actions: false,
+  filtersEl: '#hkListFilters',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  queryParams: {
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+  },
+  empty: 'এই তারিখের মধ্যে কোন ক্রয়-কৃত পণ্য ফেরত নেয়া হয়নি।',
+});
+
+document.getElementById('btnReport').addEventListener('click', () => {
+  tbl.state.queryParams.date_from = document.getElementById('dateFrom').value;
+  tbl.state.queryParams.date_to = document.getElementById('dateTo').value;
+  tbl.state.page = 1;
+  tbl.reload();
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

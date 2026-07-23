@@ -1,0 +1,115 @@
+{% extends 'web/base.html' %}
+{% block title %}ইউজার অনুসারে বিক্রয় রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="user-check" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ইউজার বিক্রয়</h1>
+        <p class="hk-inv-hero-sub">স্টাফ অনুযায়ী বিক্রয় ইনভয়েস দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">বিক্রয় তালিকা</span>
+        <p class="hk-form-subtitle">স্টাফ নির্বাচন করে ফিল্টার করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/reports/user-sales/summary/" class="hk-btn hk-btn-outline hk-btn-sm">
+          <i data-lucide="list" class="h-4 w-4"></i>
+          সারাংশ
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">স্টাফ</span>
+            <div class="hk-filter-group-fields">
+              <select id="selStaff" class="hk-filter-select"><option value="">স্টাফ নির্বাচন করুন</option></select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>ফিল্টার করুন</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="repTable" class="hk-dt-host">
+        <section class="hk-dt">
+          <div class="hk-dt-toolbar"></div>
+          <div class="hk-dt-scroll" data-dt-body><p class="hk-dt-empty">ফিল্টার থেকে অনুসন্ধান করুন।</p></div>
+        </section>
+      </div>
+      <p id="emptyMsg" class="hk-dt-empty" style="display:none;color:var(--hk-link)">এই তারিখের মধ্যে কোন তথ্য পাওয়া যায়নি!</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateFrom').value = today;
+document.getElementById('dateTo').value = today;
+HK.get('staff/?page_size=500').then((d) => {
+  (d.results || d).forEach((s) => {
+    document.getElementById('selStaff').innerHTML += `<option value="${s.id}">${s.name}</option>`;
+  });
+  const pre = new URLSearchParams(location.search).get('staff');
+  if (pre) document.getElementById('selStaff').value = pre;
+}).catch(() => {});
+
+document.getElementById('btnSearch').addEventListener('click', async () => {
+  const staff = document.getElementById('selStaff').value;
+  if (!staff) {
+    HKPage.toast('স্টাফ নির্বাচন করুন', false);
+    return;
+  }
+  const q = new URLSearchParams({
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+    staff,
+  }).toString();
+  try {
+    const d = await HK.get(`reports/user-sales/?${q}`);
+    const rows = d.rows || [];
+    document.getElementById('emptyMsg').style.display = rows.length ? 'none' : 'block';
+    const host = document.getElementById('repTable');
+    const body = host.querySelector('[data-dt-body]') || host;
+    if (!rows.length) {
+      body.innerHTML = '';
+      return;
+    }
+    let html = '<table class="hk-dt-table"><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>ক্রেতা</th><th>মোট</th><th>গ্রহণ</th><th>বাকি</th></tr></thead><tbody>';
+    rows.forEach((r) => {
+      html += `<tr><td>${HKPage.fmtDate(r.date)}</td><td>${HKPage._escHtml(r.invoice_no)}</td><td>${HKPage._escHtml(r.customer)}</td><td>${Number(r.total).toFixed(2)}</td><td>${Number(r.paid).toFixed(2)}</td><td>${Number(r.due).toFixed(2)}</td></tr>`;
+    });
+    body.innerHTML = html + '</tbody></table>';
+  } catch (ex) {
+    HKPage.toast(ex.message, false);
+  }
+});
+
+HKPage.wireInlineTableFilters(document.getElementById('repTable'), document.getElementById('hkListFilters'));
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

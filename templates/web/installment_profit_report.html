@@ -1,0 +1,95 @@
+{% extends 'web/base.html' %}
+{% block title %}কিস্তি লভ্যাংশ রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-inst-list">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="trending-up" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">লভ্যাংশ রিপোর্ট</h1>
+        <p class="hk-inv-hero-sub">কিস্তি কালেকশনের ওপর ভিত্তি করে লাভ দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="profitBanner">মোট লাভ: <strong id="totalProfit">0.00</strong> টাকা</div>
+
+  <div id="hkCard" class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">লভ্যাংশ রিপোর্ট</span>
+        <p class="hk-form-subtitle">কালেকশন অনুসারে লাভ দেখুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <p class="hk-form-hint" style="margin:0">
+        উপরের <strong>সকল লভ্যাংশ</strong> বাটনে চাপলে তালিকা, সার্চ, ফিল্টার ও এক্সপোর্ট খুলবে।
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = HKPage.localDateStr(new Date());
+
+async function loadProfitSummary(qp) {
+  try {
+    const q = new URLSearchParams({
+      date_from: qp.date_from || today,
+      date_to: qp.date_to || today,
+    }).toString();
+    const d = await HK.get(`installment-collections/profit_summary/?${q}`);
+    document.getElementById('totalProfit').textContent = Number(d.total_profit || 0).toFixed(2);
+  } catch (_) {}
+}
+
+const cols = [
+  { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+  {
+    key: 'customer_name',
+    label: 'ক্রেতা',
+    render: (r) => `<div class="hk-inst-cust-cell"><strong>${HKPage._escHtml(r.customer_name || '—')}</strong></div>`,
+  },
+  { key: 'contract_receipt', label: 'রশিদ', render: (r) => r.contract_receipt || '—' },
+  { key: 'amount', label: 'কালেকশন', render: (r) => Number(r.amount).toFixed(2) },
+  {
+    key: 'profit_amount',
+    label: 'লাভ',
+    render: (r) => `<span class="hk-dt-badge hk-dt-badge-ok">${Number(r.profit_amount || 0).toFixed(2)}</span>`,
+  },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkCard .hk-form-head-actions',
+  anchorEl: '#hkCard',
+  title: 'সকল লভ্যাংশ',
+  toggleLabel: 'সকল লভ্যাংশ',
+  apiPath: 'installment-collections/',
+  columns: cols,
+  pageSize: 100,
+  export: true,
+  exportFileName: 'installment-profit',
+  print: true,
+  bindSubmit: false,
+  queryParams: { date_from: today, date_to: today },
+  empty: 'এই তারিখের মধ্যে কোন কিস্তি কালেকশন করা হয়নি!',
+  filters: {
+    dates: { from: today, to: today },
+  },
+  tableOpts: { actions: false },
+  onLoaded: (rows, data) => {
+    loadProfitSummary(recordsPanel.table?.state?.queryParams || {});
+  },
+});
+
+loadProfitSummary({ date_from: today, date_to: today });
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

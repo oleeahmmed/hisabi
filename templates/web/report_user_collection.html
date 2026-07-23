@@ -1,0 +1,135 @@
+{% extends 'web/base.html' %}
+{% block title %}ইউজার অনুসারে সংগ্রহ রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="wallet" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ইউজার সংগ্রহ</h1>
+        <p class="hk-inv-hero-sub">স্টাফ অনুযায়ী সংগ্রহ ও খরচের হিসাব দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="ucSummary">মোট সংগ্রহ: — · মোট খরচ: — · ব্যালেন্স: —</div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">সংগৃহীত টাকার বিবরণ</span>
+        <p class="hk-form-subtitle">তারিখ ও স্টাফ দিয়ে রিপোর্ট দেখুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">স্টাফ</span>
+            <div class="hk-filter-group-fields">
+              <select id="selStaff" class="hk-filter-select"><option value="all">সকল স্টাফ</option></select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>রিপোর্ট দেখুন</span>
+            </button>
+            <button type="button" class="hk-btn hk-btn-print hk-btn-sm" onclick="window.print()">
+              <i data-lucide="printer"></i><span>প্রিন্ট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="colTable" class="hk-dt-host">
+        <section class="hk-dt">
+          <div class="hk-dt-toolbar"></div>
+          <div class="hk-dt-scroll" data-dt-body><p class="hk-dt-empty">ফিল্টার থেকে অনুসন্ধান করুন।</p></div>
+        </section>
+      </div>
+      <p id="emptyCol" class="hk-dt-empty" style="display:none;color:var(--hk-danger)">এই তারিখের মধ্যে কোন আয় হয়নি!</p>
+      <p id="sumCol" class="hk-inv-summary hk-inv-summary--soft" style="margin-top:0.75rem">মোট সংগ্রহ: 0.00</p>
+    </div>
+  </div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">খরচকৃত টাকার বিবরণ</span>
+        <p class="hk-form-subtitle">একই ফিল্টারের খরচ</p>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="expTable"></div>
+      <p id="emptyExp" class="hk-dt-empty" style="display:none;color:var(--hk-danger)">এই তারিখের মধ্যে কোন খরচ হয়নি!</p>
+      <div class="hk-inv-summary hk-inv-summary--soft" style="margin-top:0.75rem">
+        <p id="sumExp" style="margin:0 0 4px">মোট খরচ: 0.00</p>
+        <p id="sumBal" style="margin:0;font-weight:700">ব্যালেন্স: 0</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateFrom').value = today;
+document.getElementById('dateTo').value = today;
+HK.get('staff/?page_size=500').then((d) => {
+  (d.results || d).forEach((s) => {
+    document.getElementById('selStaff').innerHTML += `<option value="${s.id}">${s.name}</option>`;
+  });
+}).catch(() => {});
+
+function renderSimple(hostId, rows, emptyId) {
+  const host = document.getElementById(hostId);
+  const body = host.querySelector('[data-dt-body]') || host;
+  document.getElementById(emptyId).style.display = rows.length ? 'none' : 'block';
+  if (!rows.length) {
+    body.innerHTML = '';
+    return;
+  }
+  let html = '<table class="hk-dt-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>টাকা</th></tr></thead><tbody>';
+  rows.forEach((r) => {
+    html += `<tr><td>${HKPage.fmtDate(r.date)}</td><td>${HKPage._escHtml(r.type)}</td><td>${Number(r.amount).toFixed(2)}</td></tr>`;
+  });
+  body.innerHTML = html + '</tbody></table>';
+}
+
+document.getElementById('btnSearch').addEventListener('click', async () => {
+  const q = new URLSearchParams({
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+    staff: document.getElementById('selStaff').value,
+  }).toString();
+  try {
+    const d = await HK.get(`reports/user-collection/?${q}`);
+    renderSimple('colTable', d.collections || [], 'emptyCol');
+    renderSimple('expTable', d.expenses || [], 'emptyExp');
+    document.getElementById('sumCol').textContent = `মোট সংগ্রহ: ${Number(d.total_collection).toFixed(2)}`;
+    document.getElementById('sumExp').textContent = `মোট খরচ: ${Number(d.total_expense).toFixed(2)}`;
+    document.getElementById('sumBal').textContent = `ব্যালেন্স: ${Number(d.balance).toFixed(0)}`;
+    document.getElementById('ucSummary').textContent =
+      `মোট সংগ্রহ: ${Number(d.total_collection).toFixed(2)} · মোট খরচ: ${Number(d.total_expense).toFixed(2)} · ব্যালেন্স: ${Number(d.balance).toFixed(0)}`;
+  } catch (ex) {
+    HKPage.toast(ex.message, false);
+  }
+});
+
+HKPage.wireInlineTableFilters(document.getElementById('colTable'), document.getElementById('hkListFilters'));
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

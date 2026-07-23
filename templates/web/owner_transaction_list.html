@@ -1,0 +1,71 @@
+{% extends 'web/base.html' %}
+{% block title %}সকল মালিক কর্তৃক লেনদেন{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="list" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">মালিক লেনদেন তালিকা</h1>
+        <p class="hk-inv-hero-sub">সকল মালিক উত্তোলন ও জমার তালিকা দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">সকল মালিক লেনদেন</span>
+        <p class="hk-form-subtitle">সার্চ করে দেখুন বা নতুন যোগ করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions hk-inv-head-btns">
+        <a href="/expenses/owner/" class="hk-btn hk-btn-blue hk-btn-sm">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          নতুন লেনদেন
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="ownerTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const cols = [
+  { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+  { key: 'transaction_type_display', label: 'লেনদেন ধরণ' },
+  { key: 'amount', label: 'টাকার পরিমাণ', render: (r) => Number(r.amount).toFixed(2) },
+  { key: 'description', label: 'বর্ণনা' },
+  { key: 'collector_name', label: 'কালেকশনকারীর নাম' },
+  {
+    key: 'edit',
+    label: '',
+    render: (r) => `<button type="button" class="hk-dt-btn hk-dt-btn-edit" data-edit="${r.id}"><i data-lucide="pencil"></i></button>`,
+  },
+];
+
+HKPage.mountDataTable('ownerTable', {
+  apiPath: 'owner-transactions/',
+  columns: cols,
+  pageSize: 25,
+  actions: false,
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  empty: 'কোন লেনদেন নেই।',
+});
+
+document.getElementById('ownerTable').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-edit]');
+  if (btn) window.location.href = `/expenses/owner/?id=${btn.dataset.edit}`;
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

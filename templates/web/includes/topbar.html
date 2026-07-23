@@ -1,0 +1,195 @@
+      <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-card px-2 shadow-header sm:gap-3 sm:px-4 lg:h-16 lg:gap-4 lg:px-6">
+        <button type="button" id="btn-menu" class="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-accent lg:hidden" aria-label="Menu">
+          <i data-lucide="menu" class="h-5 w-5"></i>
+        </button>
+
+        <div id="topbar-breadcrumb" class="hidden min-w-0 flex-1 items-center overflow-hidden px-1 sm:px-2" aria-label="Breadcrumb"></div>
+
+        <div class="mx-auto hidden min-w-0 max-w-xl flex-1 px-2 lg:block">
+          <label class="relative block">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"></i>
+            <input type="search" placeholder="খুঁজুন…" class="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-ring" />
+          </label>
+        </div>
+
+        <div class="flex flex-1 items-center justify-end gap-0.5 sm:gap-1.5">
+          <div class="relative hk-nav-modules-link hk-topbar-modules" hidden>
+            <button type="button" class="dropdown-btn inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-accent sm:px-2.5" data-dropdown="dd-modules" aria-haspopup="true" aria-label="মেনু সেটআপ" title="মডিউল / মেনু সেটআপ">
+              <i data-lucide="layout-grid" class="h-4 w-4 text-muted-foreground"></i>
+              <span class="hidden md:inline">মেনু</span>
+              <i data-lucide="chevron-down" class="hidden h-3.5 w-3.5 text-muted-foreground md:inline"></i>
+            </button>
+            <div id="dd-modules" class="dropdown-panel absolute right-0 z-50 mt-2 hidden w-64 rounded-xl border border-border bg-card p-2 shadow-lg">
+              <p class="px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">মডিউল সিলেক্ট</p>
+              <a class="flex items-start gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-accent" href="/settings/modules/?preset=retail_shop">
+                <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><i data-lucide="store" class="h-4 w-4"></i></span>
+                <span><span class="font-medium text-foreground">সাধারণ দোকান</span><span class="block text-xs text-muted-foreground">রিটেইল প্রিসেট</span></span>
+              </a>
+              <a class="flex items-start gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-accent" href="/settings/modules/?preset=installment_shop">
+                <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><i data-lucide="clipboard-list" class="h-4 w-4"></i></span>
+                <span><span class="font-medium text-foreground">কিস্তি দোকান</span><span class="block text-xs text-muted-foreground">কিস্তি প্রিসেট</span></span>
+              </a>
+              <hr class="my-1 border-border" />
+              <a class="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium hover:bg-accent" href="/settings/modules/">
+                <i data-lucide="sliders-horizontal" class="h-4 w-4 text-muted-foreground"></i>
+                কাস্টম মেনু সেটআপ
+              </a>
+            </div>
+          </div>
+
+          <div id="topbar-credit-chip" class="hk-topbar-credit" title="ক্রেডিট ওয়ালেট">
+            <a href="/subscriptions/" class="hk-topbar-credit-link" id="topbar-credit-link">
+              <i data-lucide="wallet" class="hk-topbar-credit-icon"></i>
+              <span class="hk-topbar-credit-label hidden sm:inline">ক্রেডিট</span>
+              <span id="topbar-credit-balance" class="hk-topbar-credit-amt">৳—</span>
+            </a>
+            <button type="button" id="topbar-credit-add" class="hk-topbar-credit-add" aria-label="ক্রেডিট যোগ করুন" title="ক্রেডিট যোগ">
+              <i data-lucide="plus"></i>
+            </button>
+          </div>
+
+          <div class="relative">
+            <button type="button" class="dropdown-btn flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1.5 text-xs font-medium text-foreground hover:bg-accent sm:px-2.5" data-dropdown="dd-theme" aria-haspopup="true" aria-label="থিম বাছুন" title="কালার থিম">
+              <i data-lucide="palette" class="h-4 w-4 text-muted-foreground"></i>
+              <span class="hidden sm:inline text-muted-foreground">থিম:</span>
+              <span id="theme-active-label" class="hidden sm:inline">Shadcn</span>
+              <i data-lucide="chevron-down" class="hidden h-3.5 w-3.5 text-muted-foreground sm:inline"></i>
+            </button>
+            <div id="dd-theme" class="dropdown-panel theme-scheme-panel absolute right-0 z-50 mt-2 hidden rounded-xl border border-border bg-card p-3 shadow-lg">
+              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">কালার স্কিম</p>
+              <p class="mb-2 text-[10px] leading-snug text-muted-foreground">Shadcn-স্টাইল প্রাইমারি কালার। ডার্ক মোড আলাদা বাটন দিয়ে টগল করুন।</p>
+              <div class="theme-scheme-scroll max-h-[min(52vh,20rem)] overflow-y-auto overflow-x-hidden pr-1">
+                <p class="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">ডিফল্ট</p>
+                <div class="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  <button type="button" data-theme-item="shadcn" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium text-foreground hover:bg-accent" aria-pressed="true">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border">
+                      <span class="bg-[#0f172a]"></span><span class="bg-[#64748b]"></span><span class="bg-[#e2e8f0]"></span><span class="bg-[#f8fafc]"></span>
+                    </span>
+                    Shadcn
+                  </button>
+                  <button type="button" data-theme-item="teal" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border">
+                      <span class="bg-[#2a9d8f]"></span><span class="bg-[#48b5a8]"></span><span class="bg-[#fef9e7]"></span><span class="bg-[#f0fdfa]"></span>
+                    </span>
+                    Teal
+                  </button>
+                </div>
+                <p class="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Shadcn / Tailwind</p>
+                <div class="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  <button type="button" data-theme-item="rose" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#e11d48]"></span><span class="bg-[#fb7185]"></span><span class="bg-[#ffe4e6]"></span><span class="bg-[#fff1f2]"></span></span>
+                    Rose
+                  </button>
+                  <button type="button" data-theme-item="blue" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#2563eb]"></span><span class="bg-[#60a5fa]"></span><span class="bg-[#dbeafe]"></span><span class="bg-[#eff6ff]"></span></span>
+                    Blue
+                  </button>
+                  <button type="button" data-theme-item="green" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#16a34a]"></span><span class="bg-[#4ade80]"></span><span class="bg-[#dcfce7]"></span><span class="bg-[#f0fdf4]"></span></span>
+                    Green
+                  </button>
+                  <button type="button" data-theme-item="orange" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#ea580c]"></span><span class="bg-[#fb923c]"></span><span class="bg-[#ffedd5]"></span><span class="bg-[#fff7ed]"></span></span>
+                    Orange
+                  </button>
+                  <button type="button" data-theme-item="violet" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#7c3aed]"></span><span class="bg-[#a78bfa]"></span><span class="bg-[#ede9fe]"></span><span class="bg-[#f5f3ff]"></span></span>
+                    Violet
+                  </button>
+                  <button type="button" data-theme-item="amber" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#d97706]"></span><span class="bg-[#fbbf24]"></span><span class="bg-[#fef3c7]"></span><span class="bg-[#fffbeb]"></span></span>
+                    Amber
+                  </button>
+                  <button type="button" data-theme-item="red" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#dc2626]"></span><span class="bg-[#f87171]"></span><span class="bg-[#fee2e2]"></span><span class="bg-[#fef2f2]"></span></span>
+                    Red
+                  </button>
+                  <button type="button" data-theme-item="cyan" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#0891b2]"></span><span class="bg-[#22d3ee]"></span><span class="bg-[#cffafe]"></span><span class="bg-[#ecfeff]"></span></span>
+                    Cyan
+                  </button>
+                  <button type="button" data-theme-item="pink" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#db2777]"></span><span class="bg-[#f472b6]"></span><span class="bg-[#fce7f3]"></span><span class="bg-[#fdf2f8]"></span></span>
+                    Pink
+                  </button>
+                  <button type="button" data-theme-item="lime" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#65a30d]"></span><span class="bg-[#a3e635]"></span><span class="bg-[#ecfccb]"></span><span class="bg-[#f7fee7]"></span></span>
+                    Lime
+                  </button>
+                  <button type="button" data-theme-item="indigo" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#4f46e5]"></span><span class="bg-[#818cf8]"></span><span class="bg-[#e0e7ff]"></span><span class="bg-[#eef2ff]"></span></span>
+                    Indigo
+                  </button>
+                </div>
+                <p class="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">ব্র্যান্ড</p>
+                <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  <button type="button" data-theme-item="corporate" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#3b82f6]"></span><span class="bg-[#93c5fd]"></span><span class="bg-[#dbeafe]"></span><span class="bg-[#eff6ff]"></span></span>
+                    Corporate
+                  </button>
+                  <button type="button" data-theme-item="spotify" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#1db954]"></span><span class="bg-[#1ed760]"></span><span class="bg-[#121212]"></span><span class="bg-[#282828]"></span></span>
+                    Spotify
+                  </button>
+                  <button type="button" data-theme-item="saas" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#8b5cf6]"></span><span class="bg-[#a78bfa]"></span><span class="bg-[#ede9fe]"></span><span class="bg-[#f5f3ff]"></span></span>
+                    SaaS
+                  </button>
+                  <button type="button" data-theme-item="nature" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#15803d]"></span><span class="bg-[#4ade80]"></span><span class="bg-[#dcfce7]"></span><span class="bg-[#f0fdf4]"></span></span>
+                    Nature
+                  </button>
+                  <button type="button" data-theme-item="vintage" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#ea580c]"></span><span class="bg-[#fb923c]"></span><span class="bg-[#ffedd5]"></span><span class="bg-[#fff7ed]"></span></span>
+                    Vintage
+                  </button>
+                  <button type="button" data-theme-item="ghibli" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#0284c7]"></span><span class="bg-[#38bdf8]"></span><span class="bg-[#e0f2fe]"></span><span class="bg-[#f0f9ff]"></span></span>
+                    Ghibli
+                  </button>
+                  <button type="button" data-theme-item="slack" class="theme-swatch-btn flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 text-center text-[9px] font-medium hover:bg-accent">
+                    <span class="grid h-9 w-9 grid-cols-2 gap-px overflow-hidden rounded border border-border"><span class="bg-[#611f69]"></span><span class="bg-[#ecb22e]"></span><span class="bg-[#36c5f0]"></span><span class="bg-[#2eb67d]"></span></span>
+                    Slack
+                  </button>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center gap-2 border-t border-border pt-3">
+                <label for="primary-color" class="shrink-0 text-xs text-muted-foreground">কাস্টম</label>
+                <input id="primary-color" type="color" value="#0f172a" class="h-9 w-full cursor-pointer rounded-md border border-border bg-background" title="প্রাইমারি কালার" />
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-theme-toggle" class="rounded-md p-2 text-muted-foreground hover:bg-accent" aria-label="Toggle dark mode" title="ডার্ক / লাইট">
+            <i data-lucide="sun" id="icon-theme-sun" class="hidden h-5 w-5"></i>
+            <i data-lucide="moon" id="icon-theme-moon" class="h-5 w-5"></i>
+          </button>
+
+          <div class="relative">
+            <button type="button" class="dropdown-btn hk-topbar-user-btn flex items-center gap-2 rounded-md py-1 pl-1 pr-2 hover:bg-accent" data-dropdown="dd-user" id="btn-topbar-user" aria-label="অ্যাকাউন্ট মেনু">
+              <span id="topbar-user-avatar" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary ring-1 ring-border sm:h-8 sm:w-8">HK</span>
+              <span class="hidden text-sm font-medium sm:inline" id="topbar-user-name">অ্যাকাউন্ট</span>
+              <i data-lucide="chevron-down" class="hidden h-4 w-4 text-muted-foreground sm:inline"></i>
+            </button>
+            <div id="dd-user" class="dropdown-panel absolute right-0 z-50 mt-2 hidden min-w-[220px] rounded-xl border border-border bg-card py-1 shadow-lg">
+              <div class="border-b border-border px-4 py-3">
+                <p class="text-sm font-semibold" id="topbar-user-welcome">স্বাগতম!</p>
+                <p class="text-xs text-muted-foreground" id="topbar-user-phone">—</p>
+                <p class="text-xs text-muted-foreground" id="topbar-shop-info" data-brand-shop>দোকান</p>
+              </div>
+              <a class="block px-4 py-2 text-sm hover:bg-accent" href="/settings/profile/">প্রোফাইল সম্পাদনা</a>
+              <a class="block px-4 py-2 text-sm hover:bg-accent" href="/settings/store/">দোকান সেটআপ</a>
+              <a class="hk-nav-modules-link block px-4 py-2 text-sm hover:bg-accent" href="/settings/modules/">মেনু সেটআপ</a>
+              <a id="topbar-project-setup" class="hidden block px-4 py-2 text-sm hover:bg-accent" href="/dashboard/project-setup/" data-super-admin-only>প্রজেক্ট সেটআপ</a>
+              <a class="hidden block px-4 py-2 text-sm hover:bg-accent" href="/dashboard/subscriptions/" data-super-admin-only>সাবস্ক্রিপশন ম্যানেজ</a>
+              <a class="hidden block px-4 py-2 text-sm hover:bg-accent" href="/dashboard/service-requests/" data-super-admin-only>সার্ভিস অনুরোধ</a>
+              <a class="hidden block px-4 py-2 text-sm hover:bg-accent" href="/dashboard/users/" data-super-admin-only>সিস্টেম ইউজার</a>
+              <a class="block px-4 py-2 text-sm hover:bg-accent" href="/dashboard/">ড্যাশবোর্ড</a>
+              <a class="block px-4 py-2 text-sm hover:bg-accent" href="/subscriptions/">ক্রেডিট ও সাবস্ক্রিপশন</a>
+              <a class="block px-4 py-2 text-sm hover:bg-accent" href="/reports/" data-module="reports">রিপোর্ট</a>
+              <hr class="border-border" />
+              <a id="btn-logout" class="block px-4 py-2 text-sm text-destructive hover:bg-accent" href="#">লগ আউট</a>
+            </div>
+          </div>
+        </div>
+      </header>

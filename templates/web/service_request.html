@@ -1,0 +1,213 @@
+{% extends 'web/base.html' %}
+{% block title %}সার্ভিস অনুরোধ{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-service-request">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="headphones" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">সার্ভিস অনুরোধ</h1>
+        <p class="hk-inv-hero-sub">সাপোর্ট টিমকে সমস্যা বা সেবা অনুরোধ পাঠান — স্ট্যাটাস এখানেই দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="hkForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text" id="srFormTitle">নতুন অনুরোধ</span>
+          <p class="hk-form-subtitle">ধরন, মোবাইল ও বর্ণনা দিয়ে জমা দিন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions">
+          <button type="button" class="hk-btn hk-btn-outline hk-btn-sm" id="srNewBtn" hidden>
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            নতুন অনুরোধ
+          </button>
+        </div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="সার্ভিস অনুরোধ ফর্ম">
+          <label class="hk-inv-label" for="srType">সার্ভিসের ধরন <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <select name="service_type" id="srType" required>
+              <option value="">একটি নির্বাচন করুন</option>
+              <option value="ডাটা ডিলিট">ডাটা ডিলিট</option>
+              <option value="অ্যাপে সমস্যা">অ্যাপে সমস্যা</option>
+              <option value="সাবস্ক্রিপশন">সাবস্ক্রিপশন</option>
+              <option value="অন্যান্য">অন্যান্য</option>
+            </select>
+          </div>
+
+          <label class="hk-inv-label" for="srCid">CID নম্বর</label>
+          <div class="hk-inv-control">
+            <input id="srCid" data-cid-field readonly class="hk-readonly" placeholder="স্বয়ংক্রিয়">
+          </div>
+
+          <label class="hk-inv-label" for="srMobile">মোবাইল <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="tel" name="mobile" id="srMobile" maxlength="11" required placeholder="01XXXXXXXXX" inputmode="numeric">
+          </div>
+
+          <label class="hk-inv-label hk-inv-top" for="srDesc">বর্ণনা <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <textarea name="description" id="srDesc" required rows="4" placeholder="সমস্যা বা অনুরোধের বিবরণ লিখুন…"></textarea>
+          </div>
+
+          <label class="hk-inv-label" for="srStatusView">স্ট্যাটাস</label>
+          <div class="hk-inv-control">
+            <input name="status_display" id="srStatusView" readonly class="hk-readonly" placeholder="জমা দেওয়ার পর দেখা যাবে">
+          </div>
+
+          <label class="hk-inv-label hk-inv-top" for="srCommentView">অ্যাডমিন মন্তব্য</label>
+          <div class="hk-inv-control">
+            <textarea name="admin_comment" id="srCommentView" readonly rows="3" class="hk-readonly" placeholder="সাপোর্টের জবাব এখানে দেখা যাবে"></textarea>
+          </div>
+        </div>
+
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save" id="srSubmitBtn">
+            <i data-lucide="send" class="h-4 w-4"></i>
+            অনুরোধ পাঠান
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const me = await HK.get('auth/me/');
+    if (me.is_staff || me.is_superuser) {
+      location.replace('/dashboard/service-requests/');
+      return;
+    }
+  } catch (_) {}
+
+  const form = document.getElementById('hkForm');
+  const statusView = document.getElementById('srStatusView');
+  const commentView = document.getElementById('srCommentView');
+  const submitBtn = document.getElementById('srSubmitBtn');
+  const newBtn = document.getElementById('srNewBtn');
+  const formTitle = document.getElementById('srFormTitle');
+  const writeFields = ['service_type', 'mobile', 'description'];
+
+  function setViewMode(record) {
+    writeFields.forEach((n) => {
+      const el = form.elements[n];
+      if (!el) return;
+      el.disabled = !!record;
+      el.readOnly = !!record && el.tagName === 'TEXTAREA';
+    });
+    statusView.value = record ? (record.status_display || record.status || '') : '';
+    commentView.value = record ? (record.admin_comment || '').replace(/<[^>]+>/g, '') : '';
+    submitBtn.hidden = !!record;
+    newBtn.hidden = !record;
+    formTitle.textContent = record ? 'অনুরোধের বিস্তারিত' : 'নতুন অনুরোধ';
+  }
+
+  function resetCreate() {
+    form.reset();
+    writeFields.forEach((n) => {
+      const el = form.elements[n];
+      if (!el) return;
+      el.disabled = false;
+      el.readOnly = false;
+    });
+    setViewMode(null);
+    const msg = document.getElementById('hkMsg');
+    msg.style.display = 'none';
+    if (window.HK && HK.fillCidFields) HK.fillCidFields();
+    if (window.lucide) lucide.createIcons();
+  }
+
+  newBtn.addEventListener('click', resetCreate);
+
+  const cols = [
+    { key: 'created_at', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.created_at) },
+    { key: 'mobile', label: 'মোবাইল' },
+    { key: 'service_type', label: 'ধরন' },
+    {
+      key: 'description',
+      label: 'বর্ণনা',
+      render: (r) => {
+        const d = document.createElement('div');
+        d.innerHTML = r.description || '';
+        const t = (d.textContent || '').trim();
+        return t.length > 80 ? `${HKPage._escHtml(t.slice(0, 80))}…` : HKPage._escHtml(t || '—');
+      },
+    },
+    { key: 'status', label: 'স্ট্যাটাস', type: 'status' },
+    {
+      key: 'admin_comment',
+      label: 'মন্তব্য',
+      render: (r) => {
+        const d = document.createElement('div');
+        d.innerHTML = r.admin_comment || '';
+        const t = (d.textContent || '').trim();
+        return t.length > 60 ? `${HKPage._escHtml(t.slice(0, 60))}…` : HKPage._escHtml(t || '—');
+      },
+    },
+  ];
+
+  HKPage.mountFormRecordsPanel({
+    actionsEl: '#hkForm .hk-form-head-actions',
+    anchorEl: form,
+    title: 'আমার সার্ভিস অনুরোধ',
+    toggleLabel: 'আমার অনুরোধ',
+    apiPath: 'service-requests/',
+    columns: cols,
+    perm: 'service_request',
+    export: true,
+    exportFileName: 'service-requests',
+    print: true,
+    bindSubmit: true,
+    readOnlyEdit: true,
+    submitOpts: { reset: true },
+    empty: 'এখনও কোনো সার্ভিস অনুরোধ নেই।',
+    tableOpts: {
+      allowDelete: false,
+      editLabel: 'দেখুন',
+    },
+    filters: {
+      dates: true,
+      custom: [{
+        label: 'স্ট্যাটাস',
+        param: 'status',
+        options: [
+          { value: '', label: 'সকল স্ট্যাটাস' },
+          { value: 'pending', label: 'অপেক্ষমাণ' },
+          { value: 'solved', label: 'সমাধান' },
+          { value: 'rejected', label: 'প্রত্যাখ্যাত' },
+        ],
+      }],
+    },
+    onEdit: async (id) => {
+      try {
+        const r = await HK.get(`service-requests/${id}/`);
+        form.elements.service_type.value = r.service_type || '';
+        form.elements.mobile.value = r.mobile || '';
+        form.elements.description.value = (r.description || '').replace(/<[^>]+>/g, '');
+        setViewMode(r);
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (window.lucide) lucide.createIcons();
+      } catch (e) {
+        HKPage.toast(e.message, false);
+      }
+    },
+  });
+
+  if (window.HK && HK.fillCidFields) HK.fillCidFields();
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+{% endblock %}

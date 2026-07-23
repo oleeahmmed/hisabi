@@ -1,0 +1,122 @@
+{% extends 'web/base.html' %}
+{% block title %}কর্জ গ্রহীতা{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="user-round-plus" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">কর্জ গ্রহীতা</h1>
+        <p class="hk-inv-hero-sub">যাদেরকে কর্জ/ধার দিয়েছেন — তাদের তালিকা তৈরি করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="debtorForm" class="hk-inv-form">
+    <input type="hidden" name="id" id="editId">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন কর্জ গ্রহীতা</span>
+          <p class="hk-form-subtitle">নাম ও মোবাইল লিখে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="কর্জ গ্রহীতা ফর্ম">
+          <label class="hk-inv-label" for="regDate">তারিখ <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input type="date" name="registered_date" id="regDate" required>
+          </div>
+          <label class="hk-inv-label" for="dName">নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input name="name" id="dName" required placeholder="কর্জ গ্রহীতার নাম" autocomplete="off">
+          </div>
+          <label class="hk-inv-label" for="dPhone">মোবাইল</label>
+          <div class="hk-inv-control">
+            <input name="phone" id="dPhone" maxlength="11" placeholder="01XXXXXXXXX" inputmode="numeric">
+          </div>
+          <label class="hk-inv-label" for="dOpen">হিসাব শুরুর টাকা</label>
+          <div class="hk-inv-control">
+            <input type="number" step="0.01" name="opening_balance" id="dOpen" value="0" placeholder="০">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('debtorForm');
+const msg = document.getElementById('hkMsg');
+document.getElementById('regDate').valueAsDate = new Date();
+
+async function loadEdit() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) return;
+  document.getElementById('editId').value = id;
+  const s = await HK.get(`debtors/${id}/`);
+  ['name', 'phone', 'registered_date', 'opening_balance'].forEach((k) => {
+    if (form.elements[k] && s[k] != null) form.elements[k].value = s[k];
+  });
+}
+loadEdit().catch((e) => HKPage.msg(msg, e.message, false));
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = HKPage.formData(form);
+  const id = body.id;
+  delete body.id;
+  body.opening_balance = Number(body.opening_balance || 0);
+  try {
+    if (id) await HK.put(`debtors/${id}/`, body);
+    else await HK.post('debtors/', body);
+    HKPage.msg(msg, 'কর্জ গ্রহীতা সংরক্ষণ হয়েছে!', true);
+    if (!id) form.reset();
+    document.getElementById('regDate').valueAsDate = new Date();
+    document.getElementById('editId').value = '';
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#debtorForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল কর্জ গ্রহীতা',
+  toggleLabel: 'সকল কর্জ গ্রহীতা',
+  apiPath: 'debtors/',
+  columns: [
+    { key: 'registered_date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.registered_date) },
+    { key: 'name', label: 'নাম' },
+    { key: 'phone', label: 'মোবাইল' },
+    {
+      key: 'current_balance',
+      label: 'বর্তমান কর্জ',
+      render: (r) => Number(r.current_balance || 0).toFixed(2),
+    },
+  ],
+  perm: 'debtor_form',
+  export: true,
+  exportFileName: 'debtors',
+  bindSubmit: false,
+  onEdit: (id) => { window.location.href = `/loans/debtor/?id=${id}`; },
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

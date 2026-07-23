@@ -1,0 +1,74 @@
+{% extends 'web/base.html' %}
+{% block title %}দোকান সেটআপ{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='দোকান সেটআপ' %}</div>
+  <form id="storeForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='দোকান সেটআপ' %}
+      <div class="hk-form-body">
+        <p class="hk-form-hint">এখানে যা লিখবেন তা ড্যাশবোর্ড, সাইডবার, ইনভয়েস ও রিপোর্টে দেখাবে।</p>
+        <div class="hk-form-grid hk-g4">
+        <div class="hk-label">দোকানের নাম<span class="hk-req">*</span></div>
+        <div class="hk-field"><input name="store_name" required placeholder="আপনার দোকানের নাম"></div>
+        <div class="hk-label">প্রোপ্রাইটর</div>
+        <div class="hk-field"><input name="proprietor" placeholder="মালিকের নাম"></div>
+
+        <div class="hk-label">CID / সদস্য আইডি</div>
+        <div class="hk-field"><input name="member_id" placeholder="যেমন: 125307-3002"></div>
+        <div class="hk-label">মোবাইল<span class="hk-req">*</span></div>
+        <div class="hk-field"><input name="phone" maxlength="11" required placeholder="01XXXXXXXXX"></div>
+
+        <div class="hk-label">ব্যবসার ধরন</div>
+        <div class="hk-field"><input name="business_type" placeholder="যেমন: ইলেকট্রনিক্স শপ"></div>
+        <div class="hk-label">ইমেইল</div>
+        <div class="hk-field"><input type="email" name="email" placeholder="ইমেইল"></div>
+
+        <div class="hk-label">ঠিকানা</div>
+        <div class="hk-field hk-col-span-3"><textarea name="address" rows="2" placeholder="দোকানের ঠিকানা"></textarea></div>
+
+        <div class="hk-label">ট্যাগলাইন</div>
+        <div class="hk-field hk-col-span-3"><input name="tagline" placeholder="সংক্ষিপ্ত স্লোগান"></div>
+
+        <div class="hk-label">ইনভয়েস ফুটার</div>
+        <div class="hk-field hk-col-span-3"><textarea name="invoice_footer" rows="3" data-ckeditor placeholder="রশিদের নিচে দেখানোর নোট"></textarea></div>
+
+        <div class="hk-label">কপিরাইট টেক্সট</div>
+        <div class="hk-field hk-col-span-3"><input name="copyright_text" placeholder="পেজের নিচে কপিরাইট"></div>
+      </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const form = document.getElementById('storeForm');
+  const msg = document.getElementById('hkMsg');
+  try {
+    const s = await HK.get('store-setup/');
+    ['store_name','proprietor','member_id','phone','business_type','email','address','tagline','invoice_footer','copyright_text'].forEach(k => {
+      if (form.elements[k] && s[k] != null) form.elements[k].value = s[k];
+    });
+  } catch (e) { HKPage.toast(e.message, false); }
+
+  if (window.HKEditor) await HKEditor.mountAll(form);
+
+  HKPage.setupFormHead(form.querySelector('.hk-actions'));
+  HKPage.bindFormSave(form, 'store-setup/', msg, {
+    onSubmit: async (f) => {
+      if (window.HKEditor) HKEditor.sync(f);
+      const body = HKPage.formData(f);
+      await HK.patch('store-setup/', body);
+      HKPage.msg(msg, 'দোকান সেটআপ সংরক্ষণ হয়েছে!', true);
+      await HK.loadStoreProfile();
+    },
+  });
+});
+</script>
+{% endblock %}

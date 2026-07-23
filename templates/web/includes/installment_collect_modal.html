@@ -1,0 +1,56 @@
+<div id="instCollectModal" class="hk-modal" hidden>
+  <div class="hk-modal-backdrop" data-collect-close></div>
+  <div class="hk-modal-box hk-collect-modal-box">
+    <div class="hk-collect-top">
+      <p id="collectCustInfo" class="hk-collect-cust"></p>
+      <div id="collectDueBanner" class="hk-collect-due-badge">সর্বমোট পাওনা: —</div>
+    </div>
+    <form id="instCollectForm" class="hk-collect-form" novalidate>
+      <input type="hidden" name="contract_id" id="collectContractId">
+      <input type="hidden" name="payment_id" id="collectPaymentId">
+      <div class="hk-collect-form-title">কিস্তি গ্রহণ করুন</div>
+      <div class="hk-form-grid hk-g2 hk-collect-grid">
+        <div class="hk-label">তারিখ<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="date" name="date" id="collectDate" required></div>
+
+        <div class="hk-label">রশিদ নম্বর<span class="hk-req">*</span></div>
+        <div class="hk-field">
+          <select name="receipt_contract" id="collectReceipt" required>
+            <option value="">রশিদ নির্বাচন করুন</option>
+          </select>
+        </div>
+
+        <div class="hk-label">কিস্তির টাকা<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="text" id="collectInstAmt" readonly value="0.00"></div>
+
+        <div class="hk-label">মোট পাওনা<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="text" id="collectTotalDue" readonly value="0.00"></div>
+
+        <div class="hk-label">টাকা গ্রহণ<span class="hk-req">*</span></div>
+        <div class="hk-field">
+          <input type="number" step="0.01" min="0.01" name="amount" id="collectAmount" required placeholder="যেকোনো পরিমাণ (কিস্তির চেয়ে বেশি/কম)">
+        </div>
+
+        <div class="hk-label">ছাড়</div>
+        <div class="hk-field"><input type="number" step="0.01" min="0" name="discount" id="collectDiscount" value="0.00"></div>
+
+        <div class="hk-label">বর্ণনা</div>
+        <div class="hk-field"><textarea name="note" id="collectNote" rows="2" placeholder="বর্ণনা"></textarea></div>
+      </div>
+
+      <div class="hk-collect-sms-row">
+        <label class="hk-inline-check">
+          <input type="checkbox" name="send_sms" id="collectSendSms">
+          <span>SMS পাঠাতে চান?</span>
+        </label>
+        <span class="hk-collect-sms-bal">ব্যালেন্স: <strong id="collectSmsBal">—</strong></span>
+      </div>
+
+      <div class="hk-actions hk-collect-actions">
+        <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ</button>
+        <a href="/installments/paid-report/" class="hk-btn hk-btn-blue">সকল কিস্তি গ্রহণ দেখুন</a>
+      </div>
+      <div id="collectMsg" class="hk-msg" hidden></div>
+    </form>
+  </div>
+</div>

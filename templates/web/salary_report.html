@@ -1,0 +1,115 @@
+{% extends 'web/base.html' %}
+{% block title %}বেতনের রিপোর্ট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="badge-dollar-sign" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">বেতন রিপোর্ট</h1>
+        <p class="hk-inv-hero-sub">স্টাফদের বেতন প্রদানের তালিকা তারিখ দিয়ে দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">বেতন তালিকা</span>
+        <p class="hk-form-subtitle">তারিখ ও স্টাফ দিয়ে ফিল্টার করুন</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="hkListFilters" class="hk-records-filters-wrap" hidden>
+        <div class="hk-filter-bar hk-records-filters hk-dt-inline-filters">
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">তারিখ</span>
+            <div class="hk-filter-group-fields">
+              <input type="date" id="dateFrom" class="hk-filter-input hk-filter-date">
+              <span class="hk-filter-sep">—</span>
+              <input type="date" id="dateTo" class="hk-filter-input hk-filter-date">
+            </div>
+          </div>
+          <div class="hk-filter-group">
+            <span class="hk-filter-group-label">স্টাফ</span>
+            <div class="hk-filter-group-fields">
+              <select id="filterStaff" class="hk-filter-select"><option value="all">সকল স্টাফ</option></select>
+            </div>
+          </div>
+          <div class="hk-filter-actions">
+            <button type="button" id="btnSearch" class="hk-btn hk-btn-filter hk-btn-sm">
+              <i data-lucide="sliders-horizontal"></i><span>ফিল্টার করুন</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="salTable"></div>
+      <p id="emptyMsg" class="hk-dt-empty" style="display:none;color:var(--hk-link)">কোন স্টাফকে বেতন প্রদান করা হয়নি।</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const today = new Date();
+const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+document.getElementById('dateFrom').value = monthStart.toISOString().slice(0, 10);
+document.getElementById('dateTo').value = today.toISOString().slice(0, 10);
+
+HK.get('staff/?page_size=500').then((data) => {
+  const sel = document.getElementById('filterStaff');
+  (data.results || data).forEach((s) => {
+    sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+  });
+}).catch(() => {});
+
+function queryParams() {
+  const staff = document.getElementById('filterStaff').value;
+  const p = {
+    date_from: document.getElementById('dateFrom').value,
+    date_to: document.getElementById('dateTo').value,
+    staff_only: 'true',
+  };
+  if (staff !== 'all') p.staff = staff;
+  return p;
+}
+
+const tbl = HKPage.mountDataTable('salTable', {
+  filtersEl: '#hkListFilters',
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  apiPath: 'expenses/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+    { key: 'staff_name', label: 'স্টাফ' },
+    { key: 'category_name', label: 'খাত' },
+    { key: 'amount', label: 'বেতন', render: (r) => Number(r.amount).toFixed(2) },
+    { key: 'description', label: 'বর্ণনা' },
+  ],
+  pageSize: 100,
+  actions: false,
+  queryParams: queryParams(),
+  empty: '',
+  onLoaded: (rows) => {
+    document.getElementById('emptyMsg').style.display = (!rows || !rows.length) ? 'block' : 'none';
+  },
+});
+
+document.getElementById('btnSearch').addEventListener('click', () => {
+  Object.assign(tbl.state.queryParams, queryParams());
+  tbl.reload();
+});
+document.getElementById('filterStaff').addEventListener('change', () => {
+  Object.assign(tbl.state.queryParams, queryParams());
+  tbl.reload();
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

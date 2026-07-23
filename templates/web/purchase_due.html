@@ -1,0 +1,69 @@
+{% extends 'web/base.html' %}
+{% block title %}বাকি ক্রয়{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="alert-circle" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">বাকি ক্রয়</h1>
+        <p class="hk-inv-hero-sub">যেসব ক্রয়ে এখনও বাকি আছে — তালিকা ও বিস্তারিত দেখুন</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">বাকি ক্রয় তালিকা</span>
+        <p class="hk-form-subtitle">বাকি থাকা ক্রয় ইনভয়েসসমূহ</p>
+      </div>
+      <div class="hk-actions hk-form-head-actions"></div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="dueTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function money(v) {
+  return Number(v || 0).toFixed(2);
+}
+
+const cols = [
+  { key: 'date', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.date) },
+  { key: 'invoice_no', label: 'ইনভয়েস', render: (r) => r.invoice_no || `#${r.id}` },
+  { key: 'supplier_name', label: 'সরবরাহকারী', render: (r) => r.supplier_name || '—' },
+  { key: 'total', label: 'মোট', render: (r) => money(r.total) },
+  { key: 'paid', label: 'পরিশোধ', render: (r) => money(r.paid) },
+  {
+    key: 'due',
+    label: 'বাকি',
+    render: (r) => `<span class="hk-dt-badge hk-dt-badge-warn">${money(r.due)}</span>`,
+  },
+];
+
+HKPage.mountDataTable('dueTable', {
+  apiPath: 'purchases/',
+  queryParams: { has_due: 'true' },
+  columns: cols,
+  pageSize: 100,
+  perm: 'purchase_due',
+  empty: 'কোন সরবরাহকারীর কাছ থেকে বাকি ক্রয় হয়নি।',
+  searchAlwaysVisible: true,
+  filtersInline: true,
+  editLabel: 'বিস্তারিত',
+  allowDelete: false,
+  onEdit: (id) => { window.location.href = `/purchases/new/?id=${id}`; },
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

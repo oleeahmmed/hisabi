@@ -1,0 +1,404 @@
+{% extends 'web/base.html' %}
+{% block title %}কিস্তির বিস্তারিত রিপোর্ট{% endblock %}
+{% block main_pad %}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/print-js/1.6.0/print.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+{% endblock %}
+{% block content %}
+<div class="hk-icr-page hk-icr-page--full">
+  <nav class="hk-icr-bc no-print" id="reportBc">
+    <a href="/dashboard/"><i data-lucide="home" class="hk-icr-bc-home"></i> হোম</a><span>/</span>
+    <a href="/installments/manage/">কিস্তিতে বিক্রয় ব্যবস্থাপনা</a><span>/</span>
+    <span class="hk-icr-bc-current">কিস্তির বিস্তারিত রিপোর্ট</span>
+  </nav>
+
+  <div class="hk-icr-sheet">
+    <div class="hk-icr-top no-print">
+      <button type="button" class="hk-icr-print" id="btnPrintReport">
+        <i data-lucide="printer"></i> প্রিন্ট
+      </button>
+      <div class="hk-icr-due-wrap">
+        <div class="hk-icr-due" id="dueBanner">মোট পাওনা: — টাকা</div>
+      </div>
+    </div>
+
+    <div id="icrPrintArea" class="hk-icr-print-doc">
+      <div class="hk-icr-print-head">
+        <div class="hk-icr-print-head-row">
+          <div class="hk-icr-print-shop" id="icrPrintShop">দোকান</div>
+          <div class="hk-icr-print-title">কিস্তির বিস্তারিত রিপোর্ট</div>
+        </div>
+        <div class="hk-icr-print-head-row">
+          <div class="hk-icr-print-due" id="dueBannerPrint">মোট পাওনা: — টাকা</div>
+        </div>
+        <div class="hk-icr-print-meta">
+          <span id="icrPrintReceipt">রশিদ: —</span>
+          <span id="icrPrintDateTime">প্রিন্ট: —</span>
+        </div>
+      </div>
+
+      <div class="hk-icr-profile" id="profileBlock" hidden>
+        <img id="custAvatar" class="hk-icr-avatar" src="/static/ui/demo-avatar-male.png" alt="ক্রেতার ছবি" onerror="this.onerror=null;this.src='/static/ui/demo-avatar-male.png'">
+        <ul class="hk-icr-meta" id="custMeta"></ul>
+      </div>
+
+      <div class="hk-icr-table-wrap">
+        <table class="hk-icr-table">
+          <thead>
+            <tr>
+              <th>তারিখ</th>
+              <th>লেনদেন ধরন</th>
+              <th>বর্ণনা</th>
+              <th>টাকার পরিমাণ</th>
+              <th>পরিশোধিত টাকা</th>
+              <th>ছাড় প্রদান</th>
+              <th>ভ্যাট</th>
+              <th>ডেলিভারি চার্জ</th>
+              <th>পাওনা টাকার পরিমাণ</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+          <tfoot id="ledgerFoot"></tfoot>
+        </table>
+      </div>
+
+      <div class="hk-icr-foot" id="dueDatesBox" hidden>
+        <span class="hk-icr-foot-title">কিস্তি দেওয়ার তারিখ সমূহ:</span>
+        <span id="dueDatesText"></span>
+      </div>
+      <div class="hk-icr-foot" id="productsBox" hidden>
+        <span class="hk-icr-foot-title">কিস্তিতে বিক্রয়কৃত পণ্যের নাম সমূহ:</span>
+        <span id="productsText"></span>
+      </div>
+
+      <div class="hk-icr-print-signatures">
+        <div class="hk-icr-print-sign">
+          <div class="hk-icr-print-sign-line"></div>
+          ক্রেতার স্বাক্ষর
+        </div>
+        <div class="hk-icr-print-sign">
+          <div class="hk-icr-print-sign-line"></div>
+          আদায়কারীর স্বাক্ষর
+        </div>
+        <div class="hk-icr-print-sign">
+          <div class="hk-icr-print-sign-line"></div>
+          অনুমোদনকারীর স্বাক্ষর
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p id="reportEmpty" class="hk-icr-empty" hidden></p>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/print-js/1.6.0/print.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+const contractId = new URLSearchParams(location.search).get('contract');
+const DEMO_AVATAR = '/static/ui/demo-avatar-male.png';
+let _contractData = null;
+
+function money(v) { return Number(v || 0).toFixed(2); }
+
+function fmtDate(d) {
+  if (!d) return '';
+  const raw = String(d).slice(0, 10);
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return HKPage.fmtDate ? HKPage.fmtDate(d) : raw;
+}
+
+function parseDiscount(note) {
+  const m = String(note || '').match(/ছাড়:\s*([\d.]+)/);
+  return m ? Number(m[1]) : 0;
+}
+
+function photoUrl(c, customer) {
+  const raw = c?.photo || customer?.photo_url || customer?.photo || '';
+  if (!raw) return DEMO_AVATAR;
+  if (String(raw).startsWith('http') || String(raw).startsWith('/')) return raw;
+  return `/media/${raw}`;
+}
+
+const TYPE_BN = {
+  sale: 'বিক্রয়',
+  paid: 'পরিশোধ',
+  late: 'বিলম্ব জরিমানা',
+};
+
+function latePercent(payment) {
+  const late = Number(payment.late_charge || 0);
+  const due = Number(payment.due_amount || 0);
+  if (late > 0 && due > 0) return ((late / due) * 100).toFixed(2);
+  return '0.00';
+}
+
+function lineTotals(contract) {
+  const lines = contract.product_lines || [];
+  const lineSum = lines.reduce((s, l) => s + Number(l.total || 0), 0);
+  const vatSum = lines.reduce((s, l) => s + Number(l.vat_amount || 0), 0);
+  const sched = contract.schedule || {};
+  const schedTotal = Number(sched.total_price || contract.total_price || 0);
+  const saleAmount = lineSum > 0 ? lineSum : (schedTotal + vatSum);
+  return { saleAmount, vatSum, schedTotal };
+}
+
+function buildLedger(contract, collections) {
+  const { saleAmount, vatSum } = lineTotals(contract);
+  const down = Number(contract.schedule?.down_payment || contract.down_payment || 0);
+  const contractDate = String(contract.contract_date || '').slice(0, 10);
+  const events = [];
+
+  events.push({
+    sortKey: `${contractDate}|01|000`,
+    date: contract.contract_date,
+    typeKey: 'sale',
+    type: TYPE_BN.sale,
+    desc: '',
+    amount: saleAmount,
+    paid: down,
+    discount: 0,
+    vat: vatSum,
+    delivery: 0,
+    delta: saleAmount - down,
+  });
+
+  const sortedCols = [...(collections || [])].sort((a, b) => {
+    const d = String(a.date || '').localeCompare(String(b.date || ''));
+    return d !== 0 ? d : Number(a.id || 0) - Number(b.id || 0);
+  });
+
+  sortedCols.forEach((col, idx) => {
+    const disc = parseDiscount(col.note);
+    const recv = Number(col.amount || 0);
+    const colDate = String(col.date || '').slice(0, 10);
+    if (down > 0 && colDate === contractDate && Math.abs(recv - down) < 0.01) {
+      return;
+    }
+    events.push({
+      sortKey: `${colDate}|02|${String(idx + 1).padStart(3, '0')}`,
+      date: col.date,
+      typeKey: 'paid',
+      type: TYPE_BN.paid,
+      desc: (col.note || '').replace(/ছাড়:[\d.]+/g, '').trim(),
+      amount: 0,
+      paid: recv,
+      discount: disc,
+      vat: 0,
+      delivery: 0,
+      delta: -(recv + disc),
+    });
+  });
+
+  (contract.payments || []).forEach((p, idx) => {
+    const late = Number(p.late_charge || 0);
+    if (late <= 0) return;
+    const pct = latePercent(p);
+    const lateDate = String(p.paid_date || p.due_date || '').slice(0, 10);
+    events.push({
+      sortKey: `${lateDate || '0000-00-00'}|03|${String(idx).padStart(3, '0')}`,
+      date: p.paid_date || p.due_date,
+      typeKey: 'late',
+      type: `${TYPE_BN.late} ${pct}%`,
+      desc: '',
+      amount: late,
+      paid: 0,
+      discount: 0,
+      vat: 0,
+      delivery: 0,
+      delta: late,
+    });
+  });
+
+  events.sort((a, b) => String(a.sortKey).localeCompare(String(b.sortKey)));
+
+  let balance = 0;
+  const rows = events.map(ev => {
+    balance += ev.delta;
+    return { ...ev, balance };
+  });
+
+  const totals = events.reduce((t, r) => ({
+    amount: t.amount + (r.typeKey === 'paid' ? 0 : r.amount),
+    paid: t.paid + r.paid,
+    discount: t.discount + r.discount,
+    vat: t.vat + r.vat,
+    delivery: t.delivery + r.delivery,
+  }), { amount: 0, paid: 0, discount: 0, vat: 0, delivery: 0 });
+
+  totals.balance = Number(contract.remaining_due || 0);
+  return { rows, totals };
+}
+
+function renderProfile(c, customer) {
+  const sched = c.schedule || {};
+  const member = c.member_no || customer?.member_no || '';
+  const name = `${c.customer_name || customer?.name || '—'} ${member}`.trim();
+  document.getElementById('custAvatar').src = photoUrl(c, customer);
+  document.getElementById('custMeta').innerHTML = `
+    <li>ক্রেতার নাম: ${HKPage._escHtml(name)}</li>
+    <li>মোবাইল: ${HKPage._escHtml(c.customer_phone || customer?.phone || '—')}</li>
+    <li>রশিদ নম্বর: ${HKPage._escHtml(c.receipt_no || '—')}</li>
+    <li>সর্বমোট কিস্তির টাকা: ${money(sched.total_price || c.total_price)}</li>
+    <li>মোট কিস্তি: ${money(sched.installment_count || c.installment_count || 0)} টি</li>
+    <li>মাসিক কিস্তির টাকার পরিমাণ: ${money(sched.installment_amount || c.installment_amount)} টাকা</li>`;
+  document.getElementById('profileBlock').hidden = false;
+}
+
+function renderLedger({ rows, totals }) {
+  const body = document.getElementById('ledgerBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="9">কোনো লেনদেন নেই</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(r => `<tr>
+    <td>${fmtDate(r.date)}</td>
+    <td>${HKPage._escHtml(r.type)}</td>
+    <td class="col-desc">${HKPage._escHtml(r.desc || '')}</td>
+    <td>${money(r.amount)}</td>
+    <td>${money(r.paid)}</td>
+    <td>${money(r.discount)}</td>
+    <td>${money(r.vat)}</td>
+    <td>${money(r.delivery)}</td>
+    <td>${money(r.balance)}</td>
+  </tr>`).join('');
+  document.getElementById('ledgerFoot').innerHTML = `<tr>
+    <td colspan="3"><strong>সর্বমোট</strong></td>
+    <td><strong>${money(totals.amount)}</strong></td>
+    <td><strong>${money(totals.paid)}</strong></td>
+    <td><strong>${money(totals.discount)}</strong></td>
+    <td><strong>${money(totals.vat)}</strong></td>
+    <td><strong>${money(totals.delivery)}</strong></td>
+    <td><strong>${money(totals.balance)}</strong></td>
+  </tr>`;
+}
+
+function productLabel(c) {
+  const info = c.product_info || {};
+  const brand = info.brand_model || info.color_warranty || '';
+  const lines = c.product_lines || [];
+  if (lines.length) {
+    return lines.map(l => {
+      const nm = l.product_name || l.product_name_display || 'পণ্য';
+      const q = Number(l.qty || 0).toFixed(2);
+      const extra = brand || info.product_name || '';
+      return extra ? `${nm} -- (${q} ${extra})` : `${nm} -- (${q})`;
+    }).join(', ');
+  }
+  if (info.product_name) {
+    return info.brand_model ? `${info.product_name} -- (${info.brand_model})` : info.product_name;
+  }
+  return '';
+}
+
+function renderExtras(c) {
+  const dates = (c.payments || []).map(p => fmtDate(p.due_date)).filter(Boolean);
+  if (dates.length) {
+    document.getElementById('dueDatesText').textContent = dates.join(', ');
+    document.getElementById('dueDatesBox').hidden = false;
+  }
+  const prod = productLabel(c);
+  if (prod) {
+    document.getElementById('productsText').textContent = prod;
+    document.getElementById('productsBox').hidden = false;
+  }
+}
+
+function syncPrintMeta(c) {
+  const dueTxt = `মোট পাওনা: ${money(c.remaining_due)} টাকা`;
+  document.getElementById('dueBanner').textContent = dueTxt;
+  document.getElementById('dueBannerPrint').textContent = dueTxt;
+  const shop = document.querySelector('[data-brand-name]')?.textContent?.trim()
+    || document.getElementById('sidebar-shop-name')?.textContent?.trim()
+    || 'দোকান';
+  document.getElementById('icrPrintShop').textContent = shop;
+  document.getElementById('icrPrintReceipt').textContent = `রশিদ: ${c.receipt_no || contractId || '—'}`;
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  document.getElementById('icrPrintDateTime').textContent =
+    `প্রিন্ট: ${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+function printReport() {
+  if (!_contractData) {
+    HKPage.toast('রিপোর্ট লোড হচ্ছে, একটু অপেক্ষা করুন', false);
+    return;
+  }
+  if (typeof printJS !== 'function') {
+    HKPage.toast('প্রিন্ট লাইব্রেরি লোড হয়নি', false);
+    return;
+  }
+  syncPrintMeta(_contractData);
+  const btn = document.getElementById('btnPrintReport');
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('hk-icr-print--busy');
+  }
+  const receipt = _contractData.receipt_no || contractId || 'report';
+  const avatar = document.getElementById('custAvatar');
+  const avatarOrig = avatar?.src || '';
+  if (avatar && avatarOrig && !avatarOrig.startsWith('http')) {
+    avatar.src = avatarOrig.startsWith('/') ? `${location.origin}${avatarOrig}` : `${location.origin}/${avatarOrig}`;
+  }
+  printJS({
+    printable: 'icrPrintArea',
+    type: 'html',
+    css: [
+      'https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap',
+      `${location.origin}/static/ui/hk-icr-print.css?v=1`,
+    ],
+    scanStyles: false,
+    honorColor: true,
+    honorMarginPadding: true,
+    documentTitle: `কিস্তির_বিস্তারিত_${receipt}`,
+    onLoadingEnd: () => {
+      if (avatar && avatarOrig) avatar.src = avatarOrig;
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('hk-icr-print--busy');
+      }
+    },
+    onPrintDialogClose: () => {
+      if (avatar && avatarOrig) avatar.src = avatarOrig;
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('hk-icr-print--busy');
+      }
+    },
+  });
+}
+
+document.getElementById('btnPrintReport')?.addEventListener('click', printReport);
+
+async function load() {
+  if (!contractId) {
+    document.getElementById('reportEmpty').hidden = false;
+    document.getElementById('reportEmpty').textContent = 'চুক্তি নির্বাচন করা হয়নি (?contract=)';
+    return;
+  }
+  if (!HK.auth.isLoggedIn()) { window.location.href = '/login/'; return; }
+  try {
+    const [c, cols] = await Promise.all([
+      HK.get(`installment-contracts/${contractId}/`),
+      HK.get(`installment-collections/?contract=${contractId}&page_size=500`),
+    ]);
+    const collections = cols.results || cols;
+    let customer = null;
+    if (c.customer) {
+      try { customer = await HK.get(`customers/${c.customer}/`); } catch (_) {}
+    }
+    _contractData = c;
+    syncPrintMeta(c);
+    renderProfile(c, customer);
+    renderLedger(buildLedger(c, collections));
+    renderExtras(c);
+    if (window.lucide) lucide.createIcons();
+  } catch (ex) {
+    document.getElementById('reportEmpty').hidden = false;
+    document.getElementById('reportEmpty').textContent = ex.message || 'লোড ব্যর্থ';
+  }
+}
+
+load();
+</script>
+{% endblock %}

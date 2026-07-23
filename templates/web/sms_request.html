@@ -1,0 +1,65 @@
+{% extends 'web/base.html' %}
+{% block title %}SMS পাঠানোর জন্য অনুরোধ করুন{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='SMS পাঠানোর জন্য অনুরোধ' %}</div>
+  <form id="smsReqForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='SMS পাঠানোর জন্য অনুরোধ করুন' %}
+      <div class="hk-form-body">
+        <p class="hk-form-hint hk-form-hint-warn">৫৯ অক্ষরে ১ টি করে SMS যাবে। সুতরাং SMS এবং আপনার প্রতিষ্ঠানের নাম সংক্ষিপ্ত করে লিখুন।</p>
+        <p class="hk-sms-count">বার্তা গণনা <strong id="charCount">0</strong></p>
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">তারিখ<span class="hk-req">*</span></div>
+          <div class="hk-field"><input type="date" name="date" id="reqDate" required></div>
+          <div class="hk-label">বার্তা<span class="hk-req">*</span></div>
+          <div class="hk-field hk-col-span-3"><textarea name="message" id="reqMsg" rows="4" required placeholder="বার্তা লিখুন"></textarea></div>
+        </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+</div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('smsReqForm');
+const msg = document.getElementById('hkMsg');
+const reqMsg = document.getElementById('reqMsg');
+document.getElementById('reqDate').valueAsDate = new Date();
+reqMsg.addEventListener('input', () => {
+  document.getElementById('charCount').textContent = reqMsg.value.length;
+});
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = HKPage.formData(e.target);
+  try {
+    await HK.post('sms-requests/', { date: fd.date, message: fd.message });
+    HKPage.msg(msg, 'SMS অনুরোধ সংরক্ষণ হয়েছে!', true);
+    form.reset();
+    document.getElementById('reqDate').valueAsDate = new Date();
+    document.getElementById('charCount').textContent = '0';
+    recordsPanel.reload();
+  } catch (ex) { HKPage.msg(msg, ex.message, false); }
+});
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#smsReqForm .hk-actions',
+  anchorEl: form,
+  title: 'সকল SMS বার্তা',
+  apiPath: 'sms-requests/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+    { key: 'message', label: 'বার্তা' },
+    { key: 'char_count', label: 'অক্ষর' },
+    { key: 'sms_parts', label: 'SMS' },
+    { key: 'status', label: 'স্ট্যাটাস', type: 'status' },
+  ],
+  filters: { dates: true },
+  tableOpts: { actions: false },
+});
+</script>
+{% endblock %}

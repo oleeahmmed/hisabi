@@ -1,0 +1,140 @@
+{% extends 'web/base.html' %}
+{% block title %}অগ্রিম মূল্য কালেকশন করুন{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='অগ্রিম মূল্য কালেকশন' %}</div>
+  <form id="advForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='অগ্রিম মূল্য কালেকশন করুন' %}
+      <div class="hk-form-body">
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">তারিখ<span class="hk-req">*</span></div>
+          <div class="hk-field"><input type="date" name="date" id="advDate" required></div>
+          <div class="hk-label">এলাকার নাম</div>
+          <div class="hk-field">
+            <select name="area" id="areaSelect">
+              <option value="">এলাকার নাম নির্বাচন করুন</option>
+            </select>
+          </div>
+          <div class="hk-label">কাস্টমারের নাম<span class="hk-req">*</span></div>
+          <div class="hk-field hk-field-inline">
+            <select name="customer" id="custSelect" required>
+              <option value="">কাস্টমারের নাম নির্বাচন করুন</option>
+            </select>
+            <a href="/customers/new/" class="hk-btn hk-btn-blue hk-btn-sm">+</a>
+          </div>
+          <div class="hk-label">বর্তমান টাকা</div>
+          <div class="hk-field"><input type="text" id="curBal" readonly value="0.00"></div>
+          <div class="hk-label">কালেকশনের পরিমান<span class="hk-req">*</span></div>
+          <div class="hk-field"><input type="number" step="0.01" min="0.01" name="amount" id="advAmt" required placeholder="কালেকশনের পরিমান লিখুন"></div>
+          <div class="hk-label">বর্ণনা</div>
+          <div class="hk-field hk-col-span-3"><textarea name="description" id="advDesc" rows="3" placeholder="বর্ণনা লিখুন"></textarea></div>
+          <div class="hk-label">SMS</div>
+          <div class="hk-field">
+            <label class="hk-inline-check">
+              <input type="checkbox" name="send_sms" id="sendSms">
+              <span>SMS ব্যালেন্সঃ <strong id="smsBalance">67</strong></span>
+            </label>
+          </div>
+        </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+</div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('advForm');
+const msg = document.getElementById('hkMsg');
+const custMap = {};
+document.getElementById('advDate').valueAsDate = new Date();
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#advForm .hk-actions',
+  anchorEl: form,
+  title: 'সকল অগ্রিম কালেকশন',
+  apiPath: 'advance-transactions/',
+  queryParams: { transaction_type: 'collection' },
+  columns: [
+    { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+    { key: 'customer_name', label: 'কাস্টমার' },
+    { key: 'amount', label: 'টাকা', render: r => Number(r.amount).toFixed(2) },
+    { key: 'description', label: 'বর্ণনা' },
+  ],
+  filters: { dates: true, area: true },
+  print: true,
+  tableOpts: { actions: false },
+  summary: {
+    api: 'advance-transactions/report_summary/',
+    fields: [
+      { id: 'collection', label: 'মোট কালেকশন', key: 'total_collection', format: 'money' },
+      { id: 'cash', label: 'সর্বমোট ক্যাশ', key: 'total_cash', format: 'money' },
+    ],
+  },
+});
+
+Promise.all([
+  HK.get('areas/?page_size=500'),
+  HK.get('customers/?page_size=500'),
+]).then(([areas, custs]) => {
+  (areas.results || areas).forEach(a => {
+    const o = document.createElement('option');
+    o.value = a.id;
+    o.textContent = a.name;
+    document.getElementById('areaSelect').appendChild(o);
+  });
+  (custs.results || custs).forEach(c => {
+    custMap[c.id] = c;
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = `${c.name} ${c.member_no || ''}`.trim();
+    o.dataset.area = c.area || '';
+    document.getElementById('custSelect').appendChild(o);
+  });
+});
+
+function syncCustomer() {
+  const id = document.getElementById('custSelect').value;
+  const c = custMap[id];
+  document.getElementById('curBal').value = c ? Number(c.advance_balance || 0).toFixed(2) : '0.00';
+  if (c && c.area) document.getElementById('areaSelect').value = c.area;
+}
+document.getElementById('custSelect').addEventListener('change', syncCustomer);
+document.getElementById('areaSelect').addEventListener('change', () => {
+  const areaId = document.getElementById('areaSelect').value;
+  const sel = document.getElementById('custSelect');
+  [...sel.options].forEach((o, i) => {
+    if (i === 0) return;
+    o.hidden = areaId && o.dataset.area !== areaId;
+  });
+  if (areaId && sel.selectedOptions[0]?.hidden) sel.value = '';
+  syncCustomer();
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = HKPage.formData(e.target);
+  try {
+    await HK.post('advance-transactions/', {
+      date: fd.date,
+      customer: Number(fd.customer),
+      area: fd.area ? Number(fd.area) : null,
+      transaction_type: 'collection',
+      amount: Number(fd.amount),
+      description: fd.description || '',
+      send_sms: !!fd.send_sms,
+    });
+    if (fd.send_sms) alert('SMS পাঠানো হয়েছে (ডেমো)।');
+    HKPage.msg(msg, 'সংরক্ষণ হয়েছে!', true);
+    form.reset();
+    document.getElementById('advDate').valueAsDate = new Date();
+    document.getElementById('curBal').value = '0.00';
+    recordsPanel.reload();
+  } catch (ex) { HKPage.msg(msg, ex.message, false); }
+});
+</script>
+{% endblock %}

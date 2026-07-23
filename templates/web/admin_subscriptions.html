@@ -1,0 +1,186 @@
+{% extends 'web/base.html' %}
+{% block title %}সাবস্ক্রিপশন প্ল্যান{% endblock %}
+{% block content %}
+<div class="hk-classic" id="adminSubPage" hidden>
+{% include 'web/includes/hk_breadcrumb.html' with title='সাবস্ক্রিপশন প্ল্যান' %}
+
+<div class="hk-form-box wide">
+  <div class="hk-form-title" id="planFormTitle">নতুন প্ল্যান তৈরি</div>
+  <div class="hk-form-body">
+    <form id="planForm">
+      <input type="hidden" name="id" id="planEditId" value="">
+      <div class="hk-form-grid hk-g4">
+        <div class="hk-label">প্ল্যানের নাম<span class="hk-req">*</span></div>
+        <div class="hk-field"><input name="name" required placeholder="বেসিক / প্রো"></div>
+        <div class="hk-label">মাসিক মূল্য<span class="hk-req">*</span></div>
+        <div class="hk-field"><input type="number" step="0.01" name="price_monthly" required placeholder="২০০"></div>
+        <div class="hk-label">সর্বোচ্চ ইউজার</div>
+        <div class="hk-field"><input type="number" name="max_users" value="3" min="1"></div>
+        <div class="hk-label">SMS কোটা</div>
+        <div class="hk-field"><input type="number" name="sms_quota" value="0" min="0"></div>
+        <div class="hk-label">সক্রিয়</div>
+        <div class="hk-field"><label class="hk-chk"><input type="checkbox" name="is_active" value="true" checked> Active</label></div>
+      </div>
+      <div class="hk-actions">
+        <button type="submit" class="hk-btn hk-btn-blue" id="planSubmitBtn">
+          <i data-lucide="check" style="width:15px;height:15px"></i>
+          <span id="planSubmitLabel">প্ল্যান সংরক্ষণ</span>
+        </button>
+</div>
+      <div id="planMsg" class="hk-msg" style="display:none"></div>
+    </form>
+  </div>
+</div>
+
+<div class="hk-form-box wide">
+  <div class="hk-form-body">
+    <div class="hk-directory-intro">
+      <p class="hk-directory-kicker">Subscription Plans</p>
+      <h2 class="hk-directory-title">সকল প্ল্যান</h2>
+      <p class="hk-directory-sub">মাসিক প্ল্যান কার্ড — সম্পাদনা, চালু/বন্ধ ও মূল্য ম্যানেজ করুন।</p>
+    </div>
+    <div id="planList"></div>
+  </div>
+</div>
+
+<p class="hk-form-hint" style="padding:8px 4px">
+  ক্রেডিট টপআপ যাচাই: <a href="/dashboard/credits/">ক্রেডিট অনুরোধ</a> পেজে Accept/Reject করুন।
+</p>
+</div>
+<div id="adminDenied" class="hk-classic" hidden>
+  <div class="hk-form-box wide"><div class="hk-form-body"><p class="hk-msg err">শুধুমাত্র সুপার অ্যাডমিন এই পেজ দেখতে পারবেন।</p></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const page = document.getElementById('adminSubPage');
+  const denied = document.getElementById('adminDenied');
+  try {
+    const me = await HK.get('auth/me/');
+    if (!(me.is_staff || me.is_superuser)) { denied.hidden = false; return; }
+    page.hidden = false;
+  } catch { denied.hidden = false; return; }
+
+  const planForm = document.getElementById('planForm');
+  const planMsg = document.getElementById('planMsg');
+  const editId = document.getElementById('planEditId');
+  const cancelBtn = document.getElementById('planCancelEdit');
+
+  function money(v) {
+    const n = Number(v || 0);
+    try { return '৳' + n.toLocaleString('bn-BD', { maximumFractionDigits: 0 }); }
+    catch { return '৳' + Math.round(n); }
+  }
+
+  function resetForm() {
+    editId.value = '';
+    planForm.reset();
+    planForm.elements.is_active.checked = true;
+    planForm.elements.max_users.value = 3;
+    planForm.elements.sms_quota.value = 0;
+    document.getElementById('planFormTitle').textContent = 'নতুন প্ল্যান তৈরি';
+    document.getElementById('planSubmitLabel').textContent = 'প্ল্যান সংরক্ষণ';
+    cancelBtn.hidden = true;
+    planMsg.style.display = 'none';
+  }
+
+  function startEdit(id, row) {
+    const p = row || (cards.state.rows || []).find(x => String(x.id) === String(id));
+    if (!p) return;
+    editId.value = p.id;
+    planForm.elements.name.value = p.name || '';
+    planForm.elements.price_monthly.value = p.price_monthly || '';
+    planForm.elements.max_users.value = p.max_users ?? 3;
+    planForm.elements.sms_quota.value = p.sms_quota ?? 0;
+    planForm.elements.is_active.checked = !!p.is_active;
+    document.getElementById('planFormTitle').textContent = 'প্ল্যান সম্পাদনা';
+    document.getElementById('planSubmitLabel').textContent = 'আপডেট সংরক্ষণ';
+    cancelBtn.hidden = false;
+    planForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.lucide) lucide.createIcons();
+  }
+
+  const cards = HKPage.mountEntityCards('planList', {
+    apiPath: 'admin/subscription-plans/',
+    toolbar: false,
+    empty: 'এখনো কোনো প্ল্যান নেই। উপরে তৈরি করুন।',
+    mapItem: (p) => ({
+      id: p.id,
+      title: p.name,
+      meta: 'মাসিক',
+      subtitle: 'সাবস্ক্রিপশন প্ল্যান',
+      badge: p.is_active ? 'সক্রিয়' : 'বন্ধ',
+      badgeOn: !!p.is_active,
+      inactive: !p.is_active,
+      desc: `মাসিক মূল্য ${money(p.price_monthly)} · সর্বোচ্চ ${p.max_users} ইউজার · SMS কোটা ${p.sms_quota}।`,
+      cta: { key: 'edit', label: 'View Profile' },
+      actions: [
+        { key: 'edit', label: 'Edit', icon: 'pencil' },
+        { key: 'toggle', label: p.is_active ? 'Block' : 'Unblock', icon: p.is_active ? 'ban' : 'check-circle' },
+        { key: 'delete', label: 'Delete', icon: 'trash-2', danger: true },
+      ],
+      stats: [
+        { label: 'মূল্য', value: money(p.price_monthly), price: true },
+        { label: 'ইউজার', value: String(p.max_users ?? 0) },
+        { label: 'SMS', value: String(p.sms_quota ?? 0), accent: true },
+      ],
+    }),
+    onAction: async (key, id, row) => {
+      if (key === 'edit') {
+        startEdit(id, row);
+        return;
+      }
+      if (key === 'toggle') {
+        try {
+          await HK.patch(`admin/subscription-plans/${id}/`, { is_active: !row.is_active });
+          HKPage.toast(!row.is_active ? 'প্ল্যান সক্রিয়' : 'প্ল্যান বন্ধ', true);
+          cards.reload();
+        } catch (ex) { HKPage.toast(ex.message, false); }
+        return;
+      }
+      if (key === 'delete') {
+        if (!confirm('এই প্ল্যান মুছে ফেলবেন? সংশ্লিষ্ট সাবস্ক্রিপশন থাকলে মুছা যাবে না।')) return;
+        try {
+          await HK.delete(`admin/subscription-plans/${id}/`);
+          HKPage.toast('প্ল্যান মুছে ফেলা হয়েছে', true);
+          if (String(editId.value) === String(id)) resetForm();
+          cards.reload();
+        } catch (ex) { HKPage.toast(ex.message, false); }
+      }
+    },
+  });
+
+  cancelBtn.addEventListener('click', resetForm);
+
+  planForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = {
+      name: planForm.elements.name.value.trim(),
+      price_monthly: Number(planForm.elements.price_monthly.value),
+      max_users: Number(planForm.elements.max_users.value || 1),
+      sms_quota: Number(planForm.elements.sms_quota.value || 0),
+      is_active: !!planForm.elements.is_active.checked,
+    };
+    const id = editId.value;
+    try {
+      if (id) {
+        await HK.patch(`admin/subscription-plans/${id}/`, body);
+        HKPage.msg(planMsg, 'প্ল্যান আপডেট হয়েছে!', true);
+      } else {
+        await HK.post('admin/subscription-plans/', body);
+        HKPage.msg(planMsg, 'প্ল্যান তৈরি হয়েছে!', true);
+      }
+      resetForm();
+      planForm.elements.is_active.checked = true;
+      planForm.elements.max_users.value = 3;
+      cards.reload();
+    } catch (ex) {
+      HKPage.msg(planMsg, ex.message, false);
+    }
+  });
+
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+{% endblock %}

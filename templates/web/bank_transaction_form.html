@@ -1,0 +1,114 @@
+{% extends 'web/base.html' %}
+{% block title %}ব্যাংকের লেনদেন{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='ব্যাংকের লেনদেন' %}</div>
+  <form id="bankTxForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='ব্যাংকের লেনদেন' %}
+      <div class="hk-form-body">
+        <div class="hk-form-grid hk-g4">
+          <div class="hk-label">তারিখ<span class="hk-req">*</span></div>
+          <div class="hk-field"><input type="date" name="date" id="txDate" required></div>
+          <div class="hk-label">ব্যাংক সিলেক্ট করুন<span class="hk-req">*</span></div>
+          <div class="hk-field hk-field-inline">
+            <select name="account" id="accSelect" required>
+              <option value="">অ্যাকাউন্ট নাম নির্বাচন করুন</option>
+            </select>
+            <a href="/banks/account/" class="hk-btn hk-btn-blue hk-btn-sm">+</a>
+          </div>
+          <div class="hk-label">ব্যাংক ব্যালেন্স</div>
+          <div class="hk-field"><input type="text" id="bankBal" readonly value="0.00"></div>
+          <div class="hk-label">লেনদেনের ধরণ<span class="hk-req">*</span></div>
+          <div class="hk-field">
+            <select name="transaction_type" id="txType" required>
+              <option value="">লেনদেনের ধরণ নির্বাচন করুন</option>
+              <option value="cash_to_bank">ক্যাশ হতে ব্যাংকে টাকা জমা</option>
+              <option value="bank_to_cash">ব্যাংক হতে ক্যাশে টাকা জমা</option>
+              <option value="profit_receive">ব্যাংক হতে লাভ গ্রহণ</option>
+              <option value="profit_pay">ব্যাংককে লাভ প্রদান</option>
+              <option value="bank_charge">ব্যাংক কর্তৃক বিবিধ চার্জ কর্তন</option>
+            </select>
+          </div>
+          <div class="hk-label">টাকার পরিমাণ<span class="hk-req">*</span></div>
+          <div class="hk-field"><input type="number" step="0.01" min="0.01" name="amount" id="txAmt" required placeholder="টাকার পরিমাণ লিখুন"></div>
+          <div class="hk-label">বিস্তারিত</div>
+          <div class="hk-field hk-col-span-3"><textarea name="description" id="txDesc" rows="3" placeholder="বিস্তারিত লিখুন"></textarea></div>
+        </div>
+        <div class="hk-actions">
+          <button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button>
+</div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('bankTxForm');
+const msg = document.getElementById('hkMsg');
+const accMap = {};
+document.getElementById('txDate').valueAsDate = new Date();
+
+HK.get('bank-accounts/?active_only=true&page_size=500').then(data => {
+  (data.results || data).forEach(a => {
+    accMap[a.id] = a;
+    const o = document.createElement('option');
+    o.value = a.id;
+    o.textContent = a.display_name || `${a.account_name} — ${a.bank_name}`;
+    document.getElementById('accSelect').appendChild(o);
+  });
+}).catch(() => {
+  HKPage.msg(msg, 'আগে ব্যাংক একাউন্ট সেট করুন', false);
+});
+
+function syncBalance() {
+  const id = document.getElementById('accSelect').value;
+  const acc = accMap[id];
+  document.getElementById('bankBal').value = acc ? Number(acc.current_balance || 0).toFixed(2) : '0.00';
+}
+document.getElementById('accSelect').addEventListener('change', syncBalance);
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = HKPage.formData(e.target);
+  try {
+    await HK.post('bank-transactions/', {
+      date: fd.date,
+      account: Number(fd.account),
+      transaction_type: fd.transaction_type,
+      amount: Number(fd.amount),
+      description: fd.description || '',
+    });
+    HKPage.msg(msg, 'লেনদেন সংরক্ষণ হয়েছে!', true);
+    const accId = fd.account;
+    const refreshed = await HK.get(`bank-accounts/${accId}/`);
+    accMap[accId] = refreshed;
+    syncBalance();
+    form.reset();
+    document.getElementById('txDate').valueAsDate = new Date();
+    document.getElementById('accSelect').value = accId;
+    syncBalance();
+    recordsPanel.reload();
+  } catch (ex) { HKPage.msg(msg, ex.message, false); }
+});
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#bankTxForm .hk-actions',
+  anchorEl: form,
+  title: 'সকল ব্যাংক লেনদেন',
+  apiPath: 'bank-transactions/',
+  columns: [
+    { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+    { key: 'account_name', label: 'একাউন্ট' },
+    { key: 'transaction_type_display', label: 'ধরন' },
+    { key: 'amount', label: 'টাকা', render: r => Number(r.amount).toFixed(2) },
+    { key: 'description', label: 'বর্ণনা' },
+  ],
+  filters: { dates: true },
+  print: true,
+  tableOpts: { actions: false },
+});
+</script>
+{% endblock %}

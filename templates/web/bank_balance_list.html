@@ -1,0 +1,68 @@
+{% extends 'web/base.html' %}
+{% block title %}ব্যাংক ব্যালেন্স ব্যবস্থাপনা{% endblock %}
+{% block content %}
+<div class="hk-classic">
+  <div class="hk-breadcrumb hk-classic">
+    <a href="/dashboard/"><i data-lucide="home" class="inline h-4 w-4"></i> হোম</a>
+    <span class="sep">/</span>
+    <span>ব্যাংক ব্যালেন্স ব্যবস্থাপনা</span>
+  </div>
+  <div class="hk-form-box wide">
+    <div class="hk-form-body" style="padding:0">
+<div id="bankTable"></div>
+      <p id="emptyMsg" class="hk-dt-empty" style="display:none;color:var(--hk-link)">কোন লেনদেনের তথ্য নেই।</p>
+      <p id="totalSum" class="hk-report-total" style="padding:12px 16px;margin:0;font-weight:600;text-align:center">সর্বমোটঃ 0</p>
+    </div>
+  </div>
+
+  <div class="hk-actions" style="margin-top:12px">
+    <a href="/banks/transaction/" class="hk-btn hk-btn-blue">নতুন লেনদেন</a>
+    <a href="/banks/account/" class="hk-btn hk-btn-blue">ব্যাংক একাউন্ট সেট</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const cols = [
+  { key: 'date', label: 'তারিখ', render: r => HKPage.fmtDate(r.date) },
+  { key: 'bank_name', label: 'ব্যাংক' },
+  { key: 'account_name', label: 'একাউন্ট' },
+  { key: 'transaction_type_display', label: 'লেনদেনের ধরন' },
+  { key: 'amount', label: 'টাকা', render: r => Number(r.amount).toFixed(2) },
+  { key: 'balance_after', label: 'ব্যালেন্স', render: r => Number(r.balance_after || 0).toFixed(2) },
+  { key: 'description', label: 'বিস্তারিত' },
+];
+const tbl = HKPage.mountDataTable('bankTable', {
+  apiPath: 'bank-transactions/',
+  columns: cols,
+  pageSize: 25,
+  actions: false,
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  empty: '',
+  onLoaded: async rows => {
+    document.getElementById('emptyMsg').style.display = (!rows || !rows.length) ? 'block' : 'none';
+    try {
+      const d = await HK.get('bank-transactions/total_summary/');
+      document.getElementById('totalSum').textContent = `সর্বমোটঃ ${Number(d.total_amount || 0).toFixed(0)}`;
+    } catch (_) {}
+  },
+});
+document.getElementById('btnExcel').addEventListener('click', async () => {
+  try {
+    const data = await HK.get('bank-transactions/?page_size=5000');
+    const rows = data.results || data;
+    const header = ['তারিখ','ব্যাংক','একাউন্ট','ধরন','টাকা','ব্যালেন্স','বিস্তারিত'];
+    const csv = [header.join(',')].concat(rows.map(r =>
+      [r.date, r.bank_name, r.account_name, r.transaction_type_display, r.amount, r.balance_after, (r.description||'').replace(/,/g,' ')].join(',')
+    )).join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bank-transactions.csv';
+    a.click();
+  } catch (ex) { HKPage.toast(ex.message, false); }
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'web/base.html' %}
+{% block title %}ইউনিট{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="ruler" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">ইউনিট</h1>
+        <p class="hk-inv-hero-sub">পণ্যের একক যোগ করুন — কেজি, পিস, প্যাকেট ইত্যাদি</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="hkForm" class="hk-inv-form">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন ইউনিট</span>
+          <p class="hk-form-subtitle">নাম লিখে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="ইউনিট ফর্ম">
+          <label class="hk-inv-label" for="unit-name">ইউনিটের নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input id="unit-name" name="name" required placeholder="যেমন: কেজি, পিস, প্যাকেট" autocomplete="off">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('hkForm');
+const cols = [
+  { key: 'created_at', label: 'তারিখ', render: (r) => HKPage.fmtDate(r.created_at) },
+  { key: 'name', label: 'ইউনিট' },
+];
+HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল ইউনিট',
+  apiPath: 'units/',
+  columns: cols,
+  perm: 'unit_form',
+  export: true,
+  exportFileName: 'units',
+  onEdit: async (id) => {
+    const r = await HK.get(`units/${id}/`);
+    form.elements.name.value = r.name;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+});
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

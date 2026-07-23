@@ -1,0 +1,208 @@
+{% extends 'web/base.html' %}
+{% block title %}স্টাফ ওয়াইজ কাস্টমার সেটিং{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page hk-page-inst-list">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="user-cog" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">স্টাফ ওয়াইজ কাস্টমার</h1>
+        <p class="hk-inv-hero-sub">স্টাফকে ক্রেতা বরাদ্দ করুন — কালেকশন ও কিস্তি ফিল্টারের জন্য</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="hk-inv-summary" id="assignMsg">স্টাফ নির্বাচন করুন</div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">স্টাফ নির্বাচন</span>
+        <p class="hk-form-subtitle">যার অধীনে ক্রেতা রাখবেন</p>
+      </div>
+      <div class="hk-form-head-actions hk-inv-head-btns">
+        <a href="/staff/new/" class="hk-btn hk-btn-outline hk-btn-sm">
+          <i data-lucide="user-plus" class="h-4 w-4"></i>
+          নতুন স্টাফ
+        </a>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div class="hk-inv-grid" role="group" aria-label="স্টাফ বরাদ্দ">
+        <label class="hk-inv-label" for="staffSelect">স্টাফ <span class="hk-req">*</span></label>
+        <div class="hk-inv-control hk-inv-control-inline">
+          <select id="staffSelect" aria-label="স্টাফ">
+            <option value="">স্টাফ নির্বাচন করুন</option>
+          </select>
+          <button type="button" id="btnAssign" class="hk-btn hk-btn-blue" disabled>
+            <i data-lucide="user-check" class="h-4 w-4"></i>
+            বরাদ্দ করুন
+          </button>
+        </div>
+      </div>
+      <p id="staffEmptyHint" class="hk-form-hint" hidden style="margin:0.75rem 0 0">
+        এই দোকানে এখনও কোনো স্টাফ নেই। আগে
+        <a href="/staff/new/" class="hk-link-phone">নতুন স্টাফ</a>
+        যোগ করুন, তারপর এখানে ক্রেতা বরাদ্দ করুন।
+      </p>
+    </div>
+  </div>
+
+  <div class="hk-form-box wide hk-inv-card">
+    <div class="hk-form-head hk-inv-card-head">
+      <div class="hk-form-title">
+        <span class="hk-form-title-text">ক্রেতা তালিকা</span>
+        <p class="hk-form-subtitle">টিক দিয়ে বরাদ্দ করুন</p>
+      </div>
+    </div>
+    <div class="hk-form-body hk-inv-card-body">
+      <div id="custTable"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const assignMsg = document.getElementById('assignMsg');
+const staffSelect = document.getElementById('staffSelect');
+const btnAssign = document.getElementById('btnAssign');
+const staffEmptyHint = document.getElementById('staffEmptyHint');
+let assignedIds = new Set();
+
+function syncAssignButton() {
+  btnAssign.disabled = !staffSelect.value;
+}
+
+async function loadStaff() {
+  try {
+    const staff = await HK.get('staff/?page_size=200');
+    const rows = staff.results || staff || [];
+    // keep placeholder
+    staffSelect.querySelectorAll('option:not([value=""])').forEach((o) => o.remove());
+    rows.forEach((s) => {
+      const o = document.createElement('option');
+      o.value = String(s.id);
+      o.textContent = s.name || `স্টাফ #${s.id}`;
+      staffSelect.appendChild(o);
+    });
+    staffEmptyHint.hidden = rows.length > 0;
+    if (!rows.length) {
+      assignMsg.textContent = 'কোনো স্টাফ নেই — আগে স্টাফ যোগ করুন';
+    }
+  } catch (ex) {
+    staffEmptyHint.hidden = false;
+    assignMsg.textContent = 'স্টাফ লোড করা যায়নি';
+    HKPage.toast(ex.message || 'স্টাফ লোড ব্যর্থ', false);
+  }
+  syncAssignButton();
+}
+
+async function loadAssigned(staffId) {
+  assignedIds = new Set();
+  if (!staffId) {
+    assignMsg.textContent = staffEmptyHint.hidden
+      ? 'স্টাফ নির্বাচন করুন'
+      : 'কোনো স্টাফ নেই — আগে স্টাফ যোগ করুন';
+    document.querySelectorAll('.cust-chk').forEach((chk) => { chk.checked = false; });
+    syncAssignButton();
+    return;
+  }
+  try {
+    const res = await HK.get(`staff-customer-assignments/?staff=${staffId}&page_size=500`);
+    (res.results || res).forEach((r) => assignedIds.add(Number(r.customer)));
+    document.querySelectorAll('.cust-chk').forEach((chk) => {
+      chk.checked = assignedIds.has(Number(chk.dataset.id));
+    });
+    assignMsg.textContent = assignedIds.size
+      ? `${assignedIds.size} জন ক্রেতা বরাদ্দ আছে`
+      : 'এই স্টাফের অধীনে এখনও কোনো ক্রেতা নেই';
+  } catch (ex) {
+    assignMsg.textContent = 'বরাদ্দ তালিকা লোড ব্যর্থ';
+    HKPage.toast(ex.message || 'লোড ব্যর্থ', false);
+  }
+  syncAssignButton();
+}
+
+const cols = [
+  {
+    key: '_check',
+    label: '✓',
+    render: (r) => `<input type="checkbox" class="cust-chk" data-id="${r.id}" aria-label="নির্বাচন">`,
+  },
+  {
+    key: 'name',
+    label: 'ক্রেতা',
+    render: (r) => {
+      const name = `${r.name || ''} ${r.member_no || ''}`.trim() || '—';
+      const addr = r.address ? `<span class="hk-dt-sub">${HKPage._escHtml(r.address)}</span>` : '';
+      return `<div class="hk-inst-cust-cell"><strong>${HKPage._escHtml(name)}</strong>${addr}</div>`;
+    },
+  },
+  {
+    key: 'phone',
+    label: 'মোবাইল',
+    render: (r) => (r.phone
+      ? `<a href="tel:${r.phone}" class="hk-link-phone">${r.phone}</a>`
+      : '—'),
+  },
+  { key: 'address', label: 'ঠিকানা', render: (r) => r.address || '—' },
+];
+
+HKPage.mountDataTable('custTable', {
+  apiPath: 'customers/',
+  columns: cols,
+  pageSize: 100,
+  actions: false,
+  filtersInline: true,
+  searchAlwaysVisible: true,
+  searchPlaceholder: 'ক্রেতা খুঁজুন…',
+  empty: 'কোনো ক্রেতা নেই।',
+  onLoaded: () => loadAssigned(staffSelect.value),
+});
+
+staffSelect.addEventListener('change', (e) => {
+  syncAssignButton();
+  loadAssigned(e.target.value);
+});
+
+btnAssign.addEventListener('click', async () => {
+  const staffId = staffSelect.value;
+  if (!staffId) {
+    HKPage.toast('আগে স্টাফ নির্বাচন করুন', false, { title: 'মনোযোগ দিন' });
+    staffSelect.focus();
+    return;
+  }
+  const ids = [...document.querySelectorAll('.cust-chk:checked')].map((c) => Number(c.dataset.id));
+  if (!ids.length) {
+    HKPage.toast('অন্তত একজন ক্রেতা টিক দিন', false, { title: 'মনোযোগ দিন' });
+    return;
+  }
+
+  btnAssign.disabled = true;
+  try {
+    const res = await HK.post('staff-customer-assignments/bulk_assign/', {
+      staff: Number(staffId),
+      customer_ids: ids,
+    });
+    const n = Number(res.assigned || 0);
+    assignMsg.textContent = n
+      ? `${n} জন নতুন ক্রেতা বরাদ্দ হয়েছে`
+      : 'নির্বাচিত ক্রেতারা আগেই বরাদ্দ ছিল';
+    HKPage.toast(assignMsg.textContent, true);
+    await loadAssigned(staffId);
+  } catch (ex) {
+    HKPage.toast(ex.message || 'বরাদ্দ ব্যর্থ', false);
+  } finally {
+    syncAssignButton();
+  }
+});
+
+loadStaff();
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

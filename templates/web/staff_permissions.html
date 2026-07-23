@@ -1,0 +1,137 @@
+{% extends 'web/base.html' %}
+{% block title %}সাব-ইউজারের কাজের অনুমতি{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form">
+  <div class="hidden lg:block">{% include 'web/includes/hk_breadcrumb.html' with title='সাব-ইউজারের কাজের অনুমতি দিন' %}</div>
+  <form id="hkForm">
+    <div class="hk-form-box wide">
+      {% include 'web/includes/hk_form_card_head.html' with title='সাব-ইউজারের কাজের অনুমতি দিন' %}
+      <div class="hk-form-body">
+      <div class="hk-row"><div class="hk-label">CID<span class="hk-req">*</span></div><div class="hk-field"><input data-cid-field readonly></div></div>
+      <div class="hk-row"><div class="hk-label">পদবির নাম<span class="hk-req">*</span></div><div class="hk-field"><select name="designation" id="desigSelect" required><option value="">একটি নির্বাচন করুন</option></select></div></div>
+      <div class="hk-row"><div class="hk-label">কাজের তালিকা<span class="hk-req">*</span></div><div class="hk-field">
+        <div class="hk-perm-tree" id="permTree">
+          <label><input type="checkbox" name="perm" value="home"> হোম</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="service_request"> সার্ভিস অনুরোধ</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="service_request.delete"> সার্ভিস অনুরোধ মুছুন</label></div>
+
+          <label><input type="checkbox" name="perm" value="task_mgmt"> টাস্ক ব্যবস্থাপনা</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="staff_designation"> পদবি তৈরি</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="staff_form"> স্টাফ তৈরি</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="staff_permissions"> কাজের অনুমতি</label></div>
+
+          <label><input type="checkbox" name="perm" value="stock"> পণ্য মজুদ</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="area_form"> এলাকা</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="unit_form"> ইউনিট</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="batch_form"> ব্যাচ</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="category_form"> ক্যাটাগরি</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="vat_form"> ভ্যাট</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="product_form"> পণ্য</label></div>
+
+          <label><input type="checkbox" name="perm" value="purchase"> ক্রয়</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="supplier_form"> সরবরাহকারী</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="purchase_form"> পণ্য ক্রয়</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="purchase_due"> বাকি ক্রয়</label></div>
+
+          <label><input type="checkbox" name="perm" value="sales"> বিক্রয়</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="customer_form"> ক্রেতা</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="sale_form"> পণ্য বিক্রয়</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="sale_due"> বাকি বিক্রয়</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="product_sample"> পণ্য নমুনা</label></div>
+
+          <label><input type="checkbox" name="perm" value="installment"> কিস্তি</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="installment_sale"> কিস্তিতে বিক্রয়</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="installment_manage"> কিস্তি ব্যবস্থাপনা</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="installment_today"> আজকের কিস্তি</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="installments"> চুক্তি তালিকা</label></div>
+
+          <label><input type="checkbox" name="perm" value="advance"> অগ্রিম মূল্য</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="advance_collect"> কালেকশন</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="advances"> তালিকা</label></div>
+
+          <label><input type="checkbox" name="perm" value="banks"> ব্যাংক</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="bank_account"> একাউন্ট সেট</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="bank_transaction"> লেনদেন</label></div>
+
+          <label><input type="checkbox" name="perm" value="loan_manage"> ঋণ</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="lender_form"> ঋণদাতা</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="loan_receive"> ঋণ গ্রহণ</label></div>
+          <label><input type="checkbox" name="perm" value="credit_manage"> কর্জ</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="debtor_form"> কর্জগ্রহীতা</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="credit_give"> কর্জ প্রদান</label></div>
+
+          <label><input type="checkbox" name="perm" value="sms_billing"> SMS ও বিল</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="subscriptions"> সাবস্ক্রিপশন</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="sms_request"> SMS অনুরোধ</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="billing"> বিল পেমেন্ট</label></div>
+
+          <label><input type="checkbox" name="perm" value="expense"> খরচ ও হিসাব</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="expense_categories"> খরচের খাত</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="expense_entry"> খরচ এন্ট্রি</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="opening_cash"> শুরুর ক্যাশ</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="expense_report"> খরচ রিপোর্ট</label></div>
+
+          <label><input type="checkbox" name="perm" value="reports"> রিপোর্ট (সব)</label>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="report_stock"> স্টক রিপোর্ট</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="report_product_sales"> বিক্রয় রিপোর্ট</label></div>
+          <div class="hk-child"><label><input type="checkbox" name="perm" value="report_daily_account"> দৈনিক হিসাব</label></div>
+        </div>
+      </div></div>
+        <div class="hk-actions"><button type="submit" class="hk-btn hk-btn-blue">সংরক্ষণ করুন</button></div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(async () => {
+  const d = await HK.get('staff-designations/');
+  const sel = document.getElementById('desigSelect');
+  (d.results||d).forEach(x => { const o=document.createElement('option'); o.value=x.id; o.textContent=x.name; sel.appendChild(o); });
+})();
+
+async function loadDesignationPerms(designationId) {
+  document.querySelectorAll('#permTree input[type=checkbox]').forEach(c => { c.checked = false; });
+  if (!designationId) return;
+  const d = await HK.get('designation-permissions/');
+  const rows = d.results || d;
+  const row = rows.find(r => String(r.designation) === String(designationId));
+  if (!row || !row.permission_codes) return;
+  const codes = new Set(row.permission_codes);
+  document.querySelectorAll('#permTree input[type=checkbox]').forEach(c => {
+    c.checked = codes.has(c.value);
+  });
+}
+
+document.getElementById('desigSelect').addEventListener('change', e => {
+  loadDesignationPerms(e.target.value).catch(() => {});
+});
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#hkForm .hk-actions',
+  anchorEl: document.getElementById('hkForm'),
+  title: 'সকল পদবি অনুমতি',
+  apiPath: 'designation-permissions/',
+  columns: [
+    { key: 'designation_name', label: 'পদবি' },
+    { key: 'permission_count', label: 'অনুমতি সংখ্যা', render: r => (r.permission_codes || []).length },
+    { key: 'updated_at', label: 'আপডেট', render: r => HKPage.fmtDate(r.updated_at || r.created_at) },
+  ],
+  perm: 'staff_permissions',
+  actions: false,
+});
+
+document.getElementById('hkForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const designation = document.getElementById('desigSelect').value;
+  const codes = [...document.querySelectorAll('#permTree input:checked')].map(c => c.value);
+  try {
+    await HK.post('designation-permissions/', { designation, permission_codes: codes });
+    HKPage.msg(document.getElementById('hkMsg'), 'অনুমতি সংরক্ষণ হয়েছে!', true);
+    recordsPanel.reload();
+  } catch(ex) { HKPage.msg(document.getElementById('hkMsg'), ex.message, false); }
+});
+</script>
+{% endblock %}

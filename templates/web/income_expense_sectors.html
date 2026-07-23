@@ -1,0 +1,157 @@
+{% extends 'web/base.html' %}
+{% block title %}অন্যান্য আয়-ব্যয়ের খাত{% endblock %}
+{% block main_pad %}p-0 lg:p-4{% endblock %}
+{% block content %}
+<div class="hk-classic hk-crud-form hk-inv-page">
+
+  <section class="hk-inv-hero">
+    <div class="hk-inv-hero-inner">
+      <span class="hk-inv-hero-ico" aria-hidden="true">
+        <i data-lucide="arrow-left-right" class="h-5 w-5"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h1 class="hk-inv-hero-title">আয়-ব্যয় খাত</h1>
+        <p class="hk-inv-hero-sub">অন্যান্য আয় ও ব্যয়ের খাত তৈরি করে লেনদেন করুন</p>
+      </div>
+    </div>
+  </section>
+
+  <form id="secForm" class="hk-inv-form">
+    <input type="hidden" name="id" id="editId">
+    <div class="hk-form-box wide hk-inv-card">
+      <div class="hk-form-head hk-inv-card-head">
+        <div class="hk-form-title">
+          <span class="hk-form-title-text">নতুন আয়-ব্যয় খাত</span>
+          <p class="hk-form-subtitle">খাতের নাম লিখে সংরক্ষণ করুন</p>
+        </div>
+        <div class="hk-actions hk-form-head-actions"></div>
+      </div>
+      <div class="hk-form-body hk-inv-card-body">
+        <div class="hk-inv-grid" role="group" aria-label="আয়-ব্যয় খাত ফর্ম">
+          <label class="hk-inv-label" for="secName">খাতের নাম <span class="hk-req">*</span></label>
+          <div class="hk-inv-control">
+            <input name="name" id="secName" required placeholder="আয়-ব্যয়ের খাতের নাম" autocomplete="off">
+          </div>
+        </div>
+        <div class="hk-actions hk-inv-actions">
+          <button type="submit" class="hk-btn hk-btn-blue hk-inv-save">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            সংরক্ষণ করুন
+          </button>
+        </div>
+        <div id="hkMsg" class="hk-msg" style="display:none"></div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const form = document.getElementById('secForm');
+const msg = document.getElementById('hkMsg');
+
+const cols = [
+  { key: 'name', label: 'খাতের নাম' },
+  { key: 'total_deposit', label: 'মোট জমা', render: (r) => Number(r.total_deposit || 0).toFixed(2) },
+  { key: 'total_expense', label: 'মোট খরচ', render: (r) => Number(r.total_expense || 0).toFixed(2) },
+  { key: 'total_profit', label: 'মোট লাভ', render: (r) => Number(r.total_profit || 0).toFixed(2) },
+  {
+    key: 'edit',
+    label: 'সংশোধন',
+    render: (r) => `<button type="button" class="hk-dt-btn hk-dt-btn-edit" data-edit="${r.id}"><i data-lucide="pencil"></i></button>`,
+  },
+  {
+    key: 'deposit',
+    label: 'টাকা জমা',
+    render: (r) => `<button type="button" class="hk-btn hk-btn-green hk-btn-sm" data-deposit="${r.id}">টাকা জমা</button>`,
+  },
+  {
+    key: 'expense',
+    label: 'টাকা খরচ',
+    render: (r) => `<button type="button" class="hk-btn hk-btn-green hk-btn-sm" data-expense="${r.id}">টাকা খরচ</button>`,
+  },
+];
+
+const recordsPanel = HKPage.mountFormRecordsPanel({
+  actionsEl: '#secForm .hk-form-head-actions',
+  anchorEl: form,
+  title: 'সকল আয়-ব্যয়ের খাত',
+  toggleLabel: 'সকল আয়-ব্যয়ের খাত',
+  apiPath: 'income-expense-sectors/',
+  columns: cols,
+  pageSize: 100,
+  print: true,
+  export: true,
+  exportFileName: 'income-expense-sectors',
+  filters: { dates: true },
+  tableOpts: { actions: false, empty: 'কোন খাত নেই।' },
+  bindSubmit: false,
+  totalRow: {
+    id: 'totalRow',
+    label: 'সর্বমোট লাভ',
+    onLoaded: async () => {
+      try {
+        const q = new URLSearchParams(recordsPanel.buildQueryParams()).toString();
+        const d = await HK.get(`income-expense-sectors/totals/?${q}`);
+        document.getElementById('totalRow').textContent = `সর্বমোট লাভ: ${Number(d.total_profit || 0).toFixed(2)}`;
+      } catch (_) {}
+    },
+  },
+  onTableMounted: (tbl, panel) => {
+    async function postTx(sectorId, txType) {
+      const amt = prompt(txType === 'deposit' ? 'জমার পরিমাণ (টাকা):' : 'খরচের পরিমাণ (টাকা):');
+      if (!amt || isNaN(amt)) return;
+      const desc = prompt('বর্ণনা (ঐচ্ছিক):') || '';
+      try {
+        await HK.post('income-expense-transactions/', {
+          sector: Number(sectorId),
+          date: HKPage.localDateStr(),
+          transaction_type: txType,
+          amount: Number(amt),
+          description: desc,
+        });
+        recordsPanel.reload();
+        HKPage.toast('লেনদেন সংরক্ষণ হয়েছে!', true);
+      } catch (ex) {
+        HKPage.toast(ex.message, false);
+      }
+    }
+    panel.querySelector(`#${recordsPanel.tableHostId}`).addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        const s = await HK.get(`income-expense-sectors/${editBtn.dataset.edit}/`);
+        document.getElementById('editId').value = s.id;
+        document.getElementById('secName').value = s.name;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const dep = e.target.closest('[data-deposit]');
+      if (dep) return postTx(dep.dataset.deposit, 'deposit');
+      const exp = e.target.closest('[data-expense]');
+      if (exp) return postTx(exp.dataset.expense, 'expense');
+    });
+    if (window.lucide) lucide.createIcons({ nodes: [panel] });
+  },
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = HKPage.formData(form);
+  const id = body.id;
+  delete body.id;
+  try {
+    if (id) await HK.put(`income-expense-sectors/${id}/`, body);
+    else await HK.post('income-expense-sectors/', body);
+    HKPage.msg(msg, 'খাত সংরক্ষণ হয়েছে!', true);
+    form.reset();
+    document.getElementById('editId').value = '';
+    recordsPanel.reload();
+  } catch (ex) {
+    HKPage.msg(msg, ex.message, false);
+  }
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

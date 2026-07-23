@@ -1,0 +1,20 @@
+[
+  {"model": "accounts.businesstype", "pk": 1, "fields": {"code": "stock", "name_bn": "স্টক", "name_en": "Stock", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 3, "fields": {"code": "dish", "name_bn": "ডিস", "name_en": "Dish", "module_flags": {}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 4, "fields": {"code": "internet", "name_bn": "ইন্টারনেট", "name_en": "Internet", "module_flags": {}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 5, "fields": {"code": "pharmacy", "name_bn": "ফার্মেসী", "name_en": "Pharmacy", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 6, "fields": {"code": "poultry", "name_bn": "পোল্ট্রি", "name_en": "Poultry", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 7, "fields": {"code": "medicine", "name_bn": "মেডিসিন", "name_en": "Medicine", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 8, "fields": {"code": "showroom", "name_bn": "শো-রুম", "name_en": "Showroom", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 9, "fields": {"code": "grocery", "name_bn": "মুদি", "name_en": "Grocery", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 10, "fields": {"code": "installment", "name_bn": "কিস্তি", "name_en": "Installment", "module_flags": {"installment": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 11, "fields": {"code": "sanitary", "name_bn": "স্যানিটারি", "name_en": "Sanitary", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 12, "fields": {"code": "electronics", "name_bn": "ইলেকট্রনিক্স", "name_en": "Electronics", "module_flags": {"stock": true, "installment": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 13, "fields": {"code": "tiles", "name_bn": "টাইলস", "name_en": "Tiles", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 14, "fields": {"code": "mobile", "name_bn": "মোবাইল", "name_en": "Mobile", "module_flags": {"stock": true, "installment": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 15, "fields": {"code": "computer", "name_bn": "কম্পিউটার", "name_en": "Computer", "module_flags": {"stock": true, "installment": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 17, "fields": {"code": "rent", "name_bn": "রেন্ট", "name_en": "Rent", "module_flags": {}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 18, "fields": {"code": "dealer", "name_bn": "ডিলার", "name_en": "Dealer", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 19, "fields": {"code": "aratdar", "name_bn": "আড়ৎদার", "name_en": "Wholesaler", "module_flags": {"stock": true}, "is_active": true}},
+  {"model": "accounts.businesstype", "pk": 20, "fields": {"code": "hardware", "name_bn": "হার্ডওয়্যার", "name_en": "Hardware", "module_flags": {"stock": true}, "is_active": true}}
+]
